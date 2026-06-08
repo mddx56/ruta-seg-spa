@@ -1,0 +1,26 @@
+{
+  "admin": [
+    "Dashboard",
+    "Monitoreo",
+    "Historial",
+    "Posiciones",
+    "Usuarios",
+    "Dispositivos",
+    "Instalaciones",
+    "Gestión Flota",
+    "Versión App",
+    "Backup",
+    "Alarmas"
+  ],
+  "user": [
+    "Monitoreo",
+    "Historial",
+    "Posiciones"
+  ],
+  "installer": [
+    "Dispositivos",
+    "Gestión Flota",
+    "Vehiculos",
+    "Instalaciones"
+  ]
+}

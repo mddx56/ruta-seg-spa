@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- SEO Primary -->
+    <title>Política de Privacidad — Ruta Segura</title>
+    <meta name="title" content="Política de Privacidad — Ruta Segura" />
+    <meta name="description"
+        content="Política de privacidad de Ruta Segura. Conoce cómo recopilamos, usamos y protegemos tu información personal al utilizar nuestra aplicación de rastreo GPS vehicular." />
+    <meta name="keywords"
+        content="política de privacidad, Ruta Segura, rastreo GPS, privacidad datos, protección datos, app GPS, seguimiento vehicular" />
+    <meta name="author" content="Ruta Segura" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Política de Privacidad — Ruta Segura" />
+    <meta property="og:description" content="Conoce cómo Ruta Segura recopila, usa y protege tu información personal." />
+    <meta property="og:image" content="/logov.png" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Política de Privacidad — Ruta Segura" />
+    <meta name="twitter:description" content="Conoce cómo Ruta Segura recopila, usa y protege tu información personal." />
+
+    <!-- Apple App Store / Smart Banner -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ruta Segura" />
+
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" href="/logov.png" />
+    <link rel="canonical" href="/privacy-policy.html" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #ffffff;
+            --bg-card: #f8f8f8;
+            --bg-card-hover: #f0f0f0;
+            --text: #1a1a1a;
+            --text-muted: #555555;
+            --accent: #fd0101;
+            --accent-light: #ff5252;
+            --accent-glow: rgba(211, 47, 47, .12);
+            --border: #e0e0e0;
+            --radius: 16px;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        /* ── Header ────────────────────────────── */
+        .header {
+            background: #ffffff;
+            border-bottom: 3px solid var(--accent);
+            padding: 48px 24px 40px;
+            text-align: center;
+        }
+
+        .header img {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* ── Container ─────────────────────────── */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* ── Table of Contents ─────────────────── */
+        .toc {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            margin-bottom: 48px;
+        }
+
+        .toc h2 {
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+
+        .toc ol {
+            padding-left: 20px;
+        }
+
+        .toc li {
+            margin-bottom: 8px;
+        }
+
+        .toc a {
+            color: var(--text);
+            text-decoration: none;
+            transition: color .2s;
+        }
+
+        .toc a:hover {
+            color: var(--accent);
+        }
+
+        /* ── Sections ──────────────────────────── */
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 24px;
+            transition: border-color .3s, box-shadow .3s;
+        }
+
+        .section:hover {
+            border-color: var(--accent);
+            box-shadow: 0 0 24px var(--accent-glow);
+        }
+
+        .section h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h2 .num {
+            background: var(--accent);
+            color: var(--bg);
+            font-size: 0.8rem;
+            font-weight: 700;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .section p,
+        .section li {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .section p {
+            margin-bottom: 12px;
+        }
+
+        .section ul {
+            padding-left: 20px;
+            margin-bottom: 12px;
+        }
+
+        .section li {
+            margin-bottom: 6px;
+        }
+
+        .section strong {
+            color: var(--text);
+        }
+
+        /* ── Footer ────────────────────────────── */
+        .footer {
+            text-align: center;
+            padding: 32px 24px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* ── Responsive ────────────────────────── */
+        @media (max-width: 600px) {
+            .header {
+                padding: 40px 16px 32px;
+            }
+
+            .container {
+                padding: 24px 16px 60px;
+            }
+
+            .section,
+            .toc {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Header ───────────────────────────── -->
+    <header class="header">
+        <img src="./logov.png" alt="Logo de Ruta Segura" width="80" height="80" />
+        <h1>Política de Privacidad</h1>
+    </header>
+
+    <!-- ── Content ──────────────────────────── -->
+    <main class="container">
+
+        <!-- Table of Contents -->
+        <nav class="toc" aria-label="Índice de contenidos">
+            <h2>Índice</h2>
+            <ol>
+                <li><a href="#introduccion">Introducción</a></li>
+                <li><a href="#datos-recopilados">Información que Recopilamos</a></li>
+                <li><a href="#uso-datos">Cómo Usamos tu Información</a></li>
+                <li><a href="#ubicacion">Datos de Ubicación</a></li>
+                <li><a href="#compartir">Compartición de Datos</a></li>
+                <li><a href="#seguridad">Seguridad de la Información</a></li>
+                <li><a href="#retencion">Retención de Datos</a></li>
+                <li><a href="#derechos">Tus Derechos</a></li>
+                <li><a href="#menores">Privacidad de Menores</a></li>
+                <li><a href="#cambios">Cambios en esta Política</a></li>
+                <li><a href="#contacto">Contacto</a></li>
+            </ol>
+        </nav>
+
+        <!-- 1 -->
+        <section class="section" id="introduccion">
+            <h2><span class="num">1</span> Introducción</h2>
+            <p>
+                Bienvenido a <strong>Ruta Segura</strong>. Nos comprometemos a proteger tu privacidad y a garantizar la
+                seguridad de tu información personal. Esta Política de Privacidad explica qué datos recopilamos,
+                cómo los utilizamos y cuáles son tus derechos respecto a ellos.
+            </p>
+            <p>
+                Al utilizar nuestra aplicación, aceptas las prácticas descritas en esta política. Si no estás de
+                acuerdo con estos términos, te pedimos que no utilices la aplicación.
+            </p>
+        </section>
+
+        <!-- 2 -->
+        <section class="section" id="datos-recopilados">
+            <h2><span class="num">2</span> Información que Recopilamos</h2>
+            <p>Recopilamos los siguientes tipos de información:</p>
+            <ul>
+                <li><strong>Información de cuenta:</strong> nombre, correo electrónico, número de teléfono y
+                    credenciales de acceso.</li>
+                <li><strong>Datos de ubicación:</strong> coordenadas GPS en tiempo real de los vehículos registrados en
+                    la plataforma.</li>
+                <li><strong>Información del dispositivo:</strong> modelo del dispositivo, sistema operativo y versión de
+                    la aplicación.</li>
+                <li><strong>Datos de uso:</strong> interacciones con la aplicación, funciones utilizadas y registro de
+                    actividad.</li>
+                <li><strong>Notificaciones push:</strong> tokens de dispositivo para el envío de alertas y
+                    notificaciones.</li>
+            </ul>
+        </section>
+
+        <!-- 3 -->
+        <section class="section" id="uso-datos">
+            <h2><span class="num">3</span> Cómo Usamos tu Información</h2>
+            <p>Utilizamos la información recopilada para:</p>
+            <ul>
+                <li>Proporcionar servicios de rastreo y monitoreo vehicular en tiempo real.</li>
+                <li>Enviar alertas, notificaciones y reportes personalizados.</li>
+                <li>Mejorar la experiencia del usuario y el rendimiento de la aplicación.</li>
+                <li>Garantizar la seguridad de tu cuenta y prevenir accesos no autorizados.</li>
+                <li>Cumplir con obligaciones legales y regulatorias aplicables.</li>
+                <li>Generar reportes e históricos de recorridos para tu gestión.</li>
+            </ul>
+        </section>
+
+        <!-- 4 -->
+        <section class="section" id="ubicacion">
+            <h2><span class="num">4</span> Datos de Ubicación</h2>
+            <p>
+                <strong>Ruta Segura</strong> utiliza datos de ubicación GPS para proporcionar su servicio principal de
+                rastreo vehicular. Estos datos se recopilan <strong>únicamente de los dispositivos GPS
+                    instalados en los vehículos</strong> registrados en la plataforma.
+            </p>
+            <p>
+                Los datos de ubicación se utilizan exclusivamente para mostrar la posición en tiempo real de los
+                vehículos, generar históricos de recorridos y activar geocercas y alertas configuradas por el
+                usuario.
+            </p>
+            <p>
+                No recopilamos datos de ubicación del dispositivo móvil personal del usuario más allá de lo
+                estrictamente necesario para el funcionamiento de la aplicación.
+            </p>
+        </section>
+
+        <!-- 5 -->
+        <section class="section" id="compartir">
+            <h2><span class="num">5</span> Compartición de Datos</h2>
+            <p>
+                <strong>No vendemos, alquilamos ni compartimos tu información personal</strong> con terceros para
+                fines de marketing. Solo compartimos información en los siguientes casos:
+            </p>
+            <ul>
+                <li><strong>Proveedores de servicio:</strong> empresas que nos asisten en la operación de la plataforma
+                    (hosting, notificaciones, etc.), bajo estrictos acuerdos de confidencialidad.</li>
+                <li><strong>Requerimientos legales:</strong> cuando sea necesario para cumplir con la ley, procesos
+                    legales o solicitudes gubernamentales.</li>
+                <li><strong>Protección de derechos:</strong> para proteger los derechos, propiedad o seguridad de VIAN
+                    GPS, sus usuarios o el público.</li>
+            </ul>
+        </section>
+
+        <!-- 6 -->
+        <section class="section" id="seguridad">
+            <h2><span class="num">6</span> Seguridad de la Información</h2>
+            <p>
+                Implementamos medidas de seguridad técnicas y organizativas para proteger tu información contra
+                acceso no autorizado, alteración, divulgación o destrucción. Estas medidas incluyen:
+            </p>
+            <ul>
+                <li>Cifrado de datos en tránsito mediante HTTPS/TLS.</li>
+                <li>Autenticación segura con tokens cifrados.</li>
+                <li>Control de acceso basado en roles de usuario.</li>
+                <li>Monitoreo continuo de accesos y actividades sospechosas.</li>
+            </ul>
+            <p>
+                Sin embargo, ningún sistema es completamente seguro. No podemos garantizar la seguridad absoluta de
+                la información transmitida o almacenada.
+            </p>
+        </section>
+
+        <!-- 7 -->
+        <section class="section" id="retencion">
+            <h2><span class="num">7</span> Retención de Datos</h2>
+            <p>
+                Conservamos tu información personal mientras tu cuenta esté activa o sea necesaria para
+                proporcionarte nuestros servicios. Los datos de ubicación e históricos de recorridos se conservan
+                según la configuración de retención establecida para tu cuenta.
+            </p>
+            <p>
+                Si solicitas la eliminación de tu cuenta, procederemos a eliminar o anonimizar tu información
+                personal en un plazo razonable, salvo que la ley nos obligue a conservarla por un período
+                determinado.
+            </p>
+        </section>
+
+        <!-- 8 -->
+        <section class="section" id="derechos">
+            <h2><span class="num">8</span> Tus Derechos</h2>
+            <p>Tienes derecho a:</p>
+            <ul>
+                <li><strong>Acceder</strong> a la información personal que tenemos sobre ti.</li>
+                <li><strong>Rectificar</strong> datos incorrectos o incompletos.</li>
+                <li><strong>Solicitar la eliminación</strong> de tus datos personales.</li>
+                <li><strong>Oponerte</strong> al tratamiento de tus datos en determinadas circunstancias.</li>
+                <li><strong>Solicitar la portabilidad</strong> de tus datos a otro servicio.</li>
+                <li><strong>Retirar tu consentimiento</strong> en cualquier momento.</li>
+            </ul>
+            <p>
+                Para ejercer cualquiera de estos derechos, contáctanos a través de la información proporcionada al
+                final de esta política.
+            </p>
+        </section>
+
+        <!-- 9 -->
+        <section class="section" id="menores">
+            <h2><span class="num">9</span> Privacidad de Menores</h2>
+            <p>
+                <strong>Ruta Segura</strong> no está dirigida a menores de 13 años. No recopilamos intencionalmente
+                información personal de niños. Si descubrimos que hemos recopilado información de un menor sin el
+                consentimiento de sus padres, la eliminaremos de nuestros sistemas de inmediato.
+            </p>
+        </section>
+
+        <!-- 10 -->
+        <section class="section" id="cambios">
+            <h2><span class="num">10</span> Cambios en esta Política</h2>
+            <p>
+                Podemos actualizar esta Política de Privacidad periódicamente. Te notificaremos sobre cambios
+                significativos a través de la aplicación o por correo electrónico.
+            </p>
+            <p>
+                Te recomendamos revisar esta política de forma regular para estar informado sobre cómo protegemos tu
+                información.
+            </p>
+        </section>
+
+        <!-- 11 -->
+        <section class="section" id="contacto">
+            <h2><span class="num">11</span> Contacto</h2>
+            <p>
+                Si tienes preguntas, comentarios o solicitudes relacionadas con esta Política de Privacidad, puedes
+                contactarnos a través de:
+            </p>
+            <ul>
+                <li><strong>Correo electrónico:</strong> jwplabs@gmail.com</li>
+                <li><strong>Aplicación:</strong> sección de Soporte dentro de JWPLabs</li>
+            </ul>
+        </section>
+
+    </main>
+
+    <!-- ── Footer ───────────────────────────── -->
+    <footer class="footer">
+        <p>&copy; 2026 JWPLabs. Todos los derechos reservados.</p>
+    </footer>
+
+</body>
+
+</html>

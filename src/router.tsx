@@ -1,0 +1,185 @@
+import React from "react";
+import { createBrowserRouter } from "react-router-dom";
+import GeneralError from "./pages/errors/general-error";
+import NotFoundError from "./pages/errors/not-fount-error";
+import MaintenanceError from "./pages/errors/maintenance-error";
+import ProtectedRoute from "./components/protected-route";
+
+const router = createBrowserRouter([
+  {
+    path: "/about",
+    lazy: async () => ({
+      Component: (await import("./pages/About")).default,
+    }),
+  },
+  {
+    path: "/login",
+    lazy: async () => {
+      const SignIn = await import("./pages/auth/sign-in");
+      return { Component: SignIn.default };
+    },
+  },
+  {
+    path: "/auth/google/callback",
+    lazy: async () => ({
+      Component: (await import("./pages/auth/google-callback")).default,
+    }),
+  },
+  // Main - Protected Routes
+  {
+    path: "/",
+    element: (
+      <ProtectedRoute>
+        <AppShell />
+      </ProtectedRoute>
+    ),
+    errorElement: <GeneralError />,
+    children: [
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import("./components/role-redirect")).default,
+        }),
+      },
+      {
+        path: "dashboard",
+        lazy: async () => ({
+          Component: (await import("./pages/dashboard")).default,
+        }),
+      },
+      {
+        path: "makes",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/makes")).default,
+        }),
+      },
+      {
+        path: "vehicle-types",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/vehicle-types")).default,
+        }),
+      },
+      {
+        path: "models",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/model")).default,
+        }),
+      },
+      {
+        path: "vehicles",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/vehicles")).default,
+        }),
+      },
+      {
+        path: "devices",
+        lazy: async () => ({
+          Component: (await import("./pages/devices")).default,
+        }),
+      },
+      {
+        path: "users",
+        lazy: async () => ({
+          Component: (await import("./pages/users")).default,
+        }),
+      },
+      {
+        path: "maps",
+        lazy: async () => ({
+          Component: (await import("./pages/maps")).default,
+        }),
+      },
+      {
+        path: "history",
+        lazy: async () => ({
+          Component: (await import("./pages/history")).default,
+        }),
+      },
+      {
+        path: "positions",
+        lazy: async () => ({
+          Component: (await import("./pages/positions")).default,
+        }),
+      },
+      {
+        path: "settings",
+        lazy: async () => ({
+          Component: (await import("./pages/settings")).default,
+        }),
+      },
+      {
+        path: "analysis",
+        lazy: async () => ({
+          Component: (await import("./pages/analysis")).default,
+        }),
+      },
+      {
+        path: "log-socket",
+        lazy: async () => ({
+          Component: (await import("./pages/log-socket")).default,
+        }),
+      },
+      {
+        path: "geocercas",
+        lazy: async () => ({
+          Component: (await import("./pages/geocercas")).default,
+        }),
+      },
+      {
+        path: "device-installations",
+        lazy: async () => ({
+          Component: (await import("./pages/device-installations")).default,
+        }),
+      },
+      {
+        path: "app-version",
+        lazy: async () => ({
+          Component: (await import("./pages/app-version")).default,
+        }),
+      },
+      {
+        path: "backup",
+        lazy: async () => ({
+          Component: (await import("./pages/backup")).default,
+        }),
+      },
+      {
+        path: "profile",
+        lazy: async () => ({
+          Component: (await import("./pages/profile")).default,
+        }),
+      },
+      {
+        path: "alarm-types",
+        lazy: async () => ({
+          Component: (await import("./pages/alarm-types")).default,
+        }),
+      },
+      {
+        path: "alarm-rules",
+        lazy: async () => ({
+          Component: (await import("./pages/alarm-rules")).default,
+        }),
+      },
+    ],
+  },
+  // Error routes
+  { path: "/500", Component: GeneralError },
+  { path: "/404", Component: NotFoundError },
+  { path: "/503", Component: MaintenanceError },
+
+  // Fallback 404 route
+  { path: "*", Component: NotFoundError },
+]);
+
+// Lazy load AppShell
+function AppShell() {
+  const Component = React.lazy(() => import("./components/app-shell"));
+  return (
+    <React.Suspense fallback={<div>Loading...</div>}>
+      <Component />
+    </React.Suspense>
+  );
+}
+
+export default router;

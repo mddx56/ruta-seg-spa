@@ -1,0 +1,17 @@
+[build]
+  publish = "dist"
+  command = "rm -rf node_modules && npm install && npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "/api/*"
+  to = "http://161.35.242.117:8888/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
