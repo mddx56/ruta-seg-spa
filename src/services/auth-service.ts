@@ -1,5 +1,16 @@
 import api from './api';
-import { LoginRequest, LoginResponse, LogoutResponse, RefreshTokenResponse } from '@/types/auth';
+import {
+  LoginRequest,
+  LoginResponse,
+  LogoutResponse,
+  RefreshTokenResponse,
+  SignupRequest,
+  SignupResponse,
+  SendVerificationEmailResponse,
+  VerifyEmailResponse,
+  SendPasswordResetResponse,
+  ResetPasswordResponse,
+} from '@/types/auth';
 
 const isEmail = (value: string): boolean => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -38,6 +49,31 @@ export const authService = {
     const response = await api.post<RefreshTokenResponse>('/auth/refresh', {
       refresh_token: refreshToken,
     });
+    return response.data;
+  },
+
+  async signup(payload: SignupRequest): Promise<SignupResponse> {
+    const response = await api.post<SignupResponse>('/auth/signup', payload);
+    return response.data;
+  },
+
+  async sendVerificationEmail(email: string): Promise<SendVerificationEmailResponse> {
+    const response = await api.post<SendVerificationEmailResponse>('/auth/send-verification-email', { email });
+    return response.data;
+  },
+
+  async verifyEmail(email: string, otp: string): Promise<VerifyEmailResponse> {
+    const response = await api.post<VerifyEmailResponse>('/auth/verify-email', { email, otp });
+    return response.data;
+  },
+
+  async sendPasswordReset(email: string): Promise<SendPasswordResetResponse> {
+    const response = await api.post<SendPasswordResetResponse>('/auth/send-password-reset', { email });
+    return response.data;
+  },
+
+  async resetPassword(token: string, new_password: string): Promise<ResetPasswordResponse> {
+    const response = await api.post<ResetPasswordResponse>('/auth/reset-password', { token, new_password });
     return response.data;
   },
 };

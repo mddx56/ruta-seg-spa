@@ -276,14 +276,12 @@ export default function SignIn() {
           }}
         />
 
-        <div className="relative z-10 mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px] bg-background/80 backdrop-blur-sm p-6 rounded-lg shadow-lg border border-border">
-          <div className="flex flex-col space-y-2 text-center">
-            <div className="flex justify-center">
-              <img src="/logort.png" alt="Logo" className="h-40 w-40 object-contain dark:drop-shadow-[0_0_8px_rgba(255,255,255,1)]" />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Ingresa tus credenciales para acceder
-            </p>
+        <div className="relative z-10 mx-auto flex w-full flex-col justify-center space-y-3 sm:w-[350px] bg-background/80 backdrop-blur-sm px-5 py-4 rounded-lg shadow-lg border border-border">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              Ruta Segura Scz
+            </h1>
+            <p className="text-xs text-muted-foreground mt-1">Sistema de seguimiento de rutas</p>
           </div>
           <UserAuthForm />
         </div>

@@ -12,6 +12,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       isAuthenticated: false,
+      pendingEmail: null,
 
       login: (token: string, user: User, refreshToken?: string) => {
         set({ token, user, isAuthenticated: true });
@@ -43,6 +44,9 @@ export const useAuthStore = create<AuthState>()(
       },
 
       initialize: () => { },
+
+      setPendingEmail: (email: string) => set({ pendingEmail: email }),
+      clearPendingEmail: () => set({ pendingEmail: null }),
     }),
     {
       name: 'auth-storage-zustand',
