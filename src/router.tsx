@@ -20,6 +20,12 @@ const router = createBrowserRouter([
     },
   },
   {
+    path: "/reset-password",
+    lazy: async () => ({
+      Component: (await import("./pages/auth/reset-password")).default,
+    }),
+  },
+  {
     path: "/auth/google/callback",
     lazy: async () => ({
       Component: (await import("./pages/auth/google-callback")).default,
