@@ -10,6 +10,7 @@ export const typeVehicleSchema = z.object({
         .max(20, {
             message: 'Nombre no puede exceder 20 caracteres.',
         }),
+    code: z.string().max(8, { message: 'Código no puede exceder 8 caracteres.' }).optional(),
 })
 
 export type TypeVehicleFormValues = z.infer<typeof typeVehicleSchema>
@@ -17,6 +18,7 @@ export type TypeVehicleFormValues = z.infer<typeof typeVehicleSchema>
 export type TypeVehicle = {
     id: string;
     name: string;
+    code?: string;
 }
 
 export type VehicleTypeListResponse = {

@@ -167,6 +167,48 @@ const router = createBrowserRouter([
           Component: (await import("./pages/alarm-rules")).default,
         }),
       },
+      {
+        path: "micros/live-map",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/live-map")).default,
+        }),
+      },
+      {
+        path: "micros/routes",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/routes")).default,
+        }),
+      },
+      {
+        path: "micros/geofences",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/geofences")).default,
+        }),
+      },
+      {
+        path: "micros/fares",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/fares")).default,
+        }),
+      },
+      {
+        path: "micros/assignments",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/assignments")).default,
+        }),
+      },
+      {
+        path: "micros/laps",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/laps")).default,
+        }),
+      },
+      {
+        path: "micros/fines",
+        lazy: async () => ({
+          Component: (await import("./pages/micros/fines")).default,
+        }),
+      },
     ],
   },
   // Error routes

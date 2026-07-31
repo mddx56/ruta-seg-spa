@@ -1,5 +1,5 @@
 import instance from "./api";
-import { VehicleListResponse, VehicleFormValues } from "@/types/vehicles";
+import { VehicleListResponse, VehicleFormValues, VehicleResponse } from "@/types/vehicles";
 
 export interface GetVehiclesParams {
     page?: number;
@@ -55,6 +55,11 @@ export const getVehiclesSimple = async (available: boolean = false) => {
     const response = await instance.get<VehicleSimpleResponse>(`/vehicles/simple`, {
         params: { available }
     });
+    return response.data;
+}
+
+export const getVehicleById = async (id: string) => {
+    const response = await instance.get<VehicleResponse>(`/vehicles/${id}`);
     return response.data;
 }
 
