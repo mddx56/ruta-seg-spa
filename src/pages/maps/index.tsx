@@ -15,7 +15,6 @@ import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import { RealtimeDeviceSelector } from '@/components/common/realtime-device-selector';
 import { ZoomControl } from './components/zoom-control';
 import { useDeviceStore } from '@/stores/device-store';
-import { useLastPosition } from '@/hooks/use-positions';
 import {
     Loader2,
     Clock,
@@ -114,17 +113,11 @@ export default function MapsPage() {
         return all.find(d => d.imei === selectedImei) || null;
     }, [selectedImei, all]);
 
-    // Fallback: si el WebSocket aún no emitió para este IMEI, usamos la última posición guardada (React Query, polling 10s)
-    const { data: lastPosResponse, isFetching: isFetchingLast } = useLastPosition(
-        selectedImei && !selectedFullDevice ? selectedImei : null
-    );
-
-    // Posición para el marcador: primero WebSocket (tiempo real), luego API fallback
+    // Posición para el marcador: proviene exclusivamente del WebSocket (tiempo real)
     const livePosition: [number, number] | null = useMemo(() => {
         if (selectedFullDevice) return [selectedFullDevice.latitude, selectedFullDevice.longitude];
-        if (lastPosResponse?.data) return [lastPosResponse.data.latitude, lastPosResponse.data.longitude];
         return null;
-    }, [selectedFullDevice, lastPosResponse]);
+    }, [selectedFullDevice]);
 
     const toggleCollapse = () => setIsCollapsed(!isCollapsed);
 
@@ -170,9 +163,9 @@ export default function MapsPage() {
                         </button>
                     </div>
 
-                    {/* Loading Indicator: WebSocket esperando o fallback API cargando */}
+                    {/* Loading Indicator: WebSocket esperando datos del dispositivo seleccionado */}
                     <div className="flex items-center justify-center w-6 h-6">
-                        {((selectedImei && !selectedFullDevice) || isFetchingLast) && (
+                        {selectedImei && !selectedFullDevice && (
                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                         )}
                     </div>
@@ -255,7 +248,7 @@ export default function MapsPage() {
                     </Card>
                 )}
 
-                {/* Tarjeta Flotante: WebSocket (tiempo real) o fallback API (ultima posición guardada) */}
+                {/* Tarjeta Flotante: datos en tiempo real vía WebSocket */}
                 {selectedFullDevice && (
                     <DeviceLiveStatusCard device={selectedFullDevice} />
                 )}

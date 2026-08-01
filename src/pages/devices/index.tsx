@@ -6,9 +6,13 @@ import { TopNav } from '@/components/top-nav'
 import { UserNav } from '@/components/user-nav'
 import topNav from '@/data/top-nav'
 import { deviceService } from '@/services/device-service'
+import { dashboardService } from '@/services/dashboard-service'
 import { Device } from '@/types/schemas'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Plus, Smartphone, CheckCircle2, XCircle, Search, X } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { motion } from "motion/react"
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth-store'
@@ -70,7 +74,14 @@ export default function DevicePage() {
     })
     const [sorting, setSorting] = useState<SortingState>([])
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([{ id: 'status', value: true }])
+    const [searchInput, setSearchInput] = useState('')
     const [searchTerm, setSearchTerm] = useState('')
+
+    // Debounce: evita disparar una request por cada tecla
+    useEffect(() => {
+        const timer = setTimeout(() => setSearchTerm(searchInput), 500)
+        return () => clearTimeout(timer)
+    }, [searchInput])
 
     const { data: devicesResponse, isLoading } = useQuery({
         queryKey: ['devices', pagination, sorting, searchTerm, columnFilters],
@@ -84,6 +95,25 @@ export default function DevicePage() {
         }),
         placeholderData: keepPreviousData,
     })
+
+    const { data: statsResponse, isLoading: statsLoading } = useQuery({
+        queryKey: ['dashboard-stats'],
+        queryFn: () => dashboardService.getStats(),
+    })
+    const stats = statsResponse?.data
+
+    const statCards = [
+        { title: 'Total Dispositivos', value: stats?.total_devices ?? 0, icon: Smartphone },
+        { title: 'Instalados', value: stats?.devices_with_installation ?? 0, icon: CheckCircle2 },
+        { title: 'Sin Instalar', value: stats?.devices_without_installation ?? 0, icon: XCircle },
+    ]
+
+    const statusFilterValue = columnFilters.find(f => f.id === 'status')?.value as boolean | undefined
+    const activeStatusTab = statusFilterValue === undefined ? 'all' : statusFilterValue ? 'active' : 'inactive'
+    const handleStatusTabChange = (value: string) => {
+        const filterValue = value === 'all' ? undefined : value === 'active'
+        setColumnFilters(filterValue === undefined ? [] : [{ id: 'status', value: filterValue }])
+    }
 
     const onEdit = (device: Device) => {
         setDeviceToEdit(device)
@@ -204,8 +234,32 @@ export default function DevicePage() {
                     transition={{ duration: 0.5 }}
                     className="flex items-center justify-between space-y-2"
                 >
-                    <h2 className="text-3xl font-bold tracking-tight">Dispositivos</h2>
+                    <div>
+                        <h2 className="text-3xl font-bold tracking-tight">Dispositivos</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Rastreadores GPS registrados y su estado de instalación.
+                        </p>
+                    </div>
                     <div className="flex items-center space-x-2">
+                        <div className="relative w-full max-w-[220px]">
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Buscar por IMEI o SIM..."
+                                value={searchInput}
+                                onChange={(e) => setSearchInput(e.target.value)}
+                                className="pl-9 pr-9"
+                            />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchInput('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground opacity-70 hover:opacity-100"
+                                >
+                                    <span className="sr-only">Limpiar búsqueda</span>
+                                    <X className="h-4 w-4" />
+                                </button>
+                            )}
+                        </div>
                         <Button variant="outline" onClick={() => setExportModalOpen(true)} disabled={exporting}>
                             {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
                             Exportar Excel
@@ -229,6 +283,57 @@ export default function DevicePage() {
                         </Button>
                     </div>
                 </motion.div>
+
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.1, duration: 0.4 }}
+                    className="flex items-center gap-3"
+                >
+                    <div className="grid flex-1 gap-3 sm:grid-cols-3">
+                        {statCards.map((stat) => {
+                            const Icon = stat.icon
+                            return (
+                                <Card key={stat.title}>
+                                    <CardContent className="flex items-center gap-3 p-3">
+                                        <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+                                            <Icon className="h-5 w-5" />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-xs text-muted-foreground leading-none truncate">{stat.title}</p>
+                                            {statsLoading ? (
+                                                <div className="h-6 w-10 bg-muted animate-pulse rounded mt-1.5" />
+                                            ) : (
+                                                <p className="text-xl font-bold leading-none mt-1.5">{stat.value}</p>
+                                            )}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            )
+                        })}
+                    </div>
+
+                    <Tabs value={activeStatusTab} onValueChange={handleStatusTabChange} className="shrink-0">
+                        <TabsList className="h-9 bg-muted p-0.5">
+                            <TabsTrigger
+                                value="active"
+                                className="text-xs px-3 data-[state=active]:bg-green-500/15 data-[state=active]:text-green-600 dark:data-[state=active]:text-green-400 data-[state=active]:shadow-none"
+                            >
+                                Activos
+                            </TabsTrigger>
+                            <TabsTrigger
+                                value="inactive"
+                                className="text-xs px-3 data-[state=active]:bg-red-500/15 data-[state=active]:text-red-600 dark:data-[state=active]:text-red-400 data-[state=active]:shadow-none"
+                            >
+                                Inactivos
+                            </TabsTrigger>
+                            <TabsTrigger value="all" className="text-xs px-3">
+                                Todos
+                            </TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                </motion.div>
+
                 <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -246,7 +351,6 @@ export default function DevicePage() {
                         onSortingChange={setSorting}
                         columnFilters={columnFilters}
                         onColumnFiltersChange={setColumnFilters}
-                        onSearch={setSearchTerm}
                         isLoading={isLoading}
                     />
                 </motion.div>

@@ -1,7 +1,7 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { Route } from "@/types/micro";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Pencil, Trash } from "lucide-react";
+import { MoreHorizontal, Eye } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,8 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export const columns = (
-    onEdit: (route: Route) => void,
-    onDelete: (route: Route) => void
+    onViewDetail: (route: Route) => void
 ): ColumnDef<Route>[] => [
         {
             accessorKey: "name",
@@ -80,11 +79,8 @@ export const columns = (
                                 Copiar ID
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => onEdit(route)}>
-                                <Pencil className="mr-2 h-4 w-4" /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onDelete(route)} className="text-red-600">
-                                <Trash className="mr-2 h-4 w-4" /> Desactivar
+                            <DropdownMenuItem onClick={() => onViewDetail(route)}>
+                                <Eye className="mr-2 h-4 w-4" /> Ver detalle
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

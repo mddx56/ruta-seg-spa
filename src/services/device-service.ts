@@ -13,18 +13,6 @@ export interface DeviceDto {
     device_type?: string;
 }
 
-export interface Position {
-    id: number;
-    device_id: string;
-    server_time: string;
-    device_time: string;
-    latitude: number;
-    longitude: number;
-    speed: number;
-    course: number;
-    attributes: string;
-}
-
 export interface HistoryPosition {
     latitude: number;
     longitude: number;
@@ -33,12 +21,6 @@ export interface HistoryPosition {
     speed: number;
     course: number;
     attributes: string;
-}
-
-export interface PositionResponse {
-    status: boolean;
-    message: string;
-    data: Position;
 }
 
 export interface HistoryResponse {
@@ -111,16 +93,6 @@ export const deviceService = {
 
     async getDevice(imei: string): Promise<Device> {
         const response = await api.get<Device>(`devices/${imei}`);
-        return response.data;
-    },
-
-    /**
-     * Get last known position
-     */
-    async getLastPosition(deviceId: string): Promise<PositionResponse> {
-        const response = await api.get<PositionResponse>('positions/last', {
-            params: { imei: deviceId }
-        });
         return response.data;
     },
 
