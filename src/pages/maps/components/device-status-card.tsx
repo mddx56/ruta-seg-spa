@@ -1,43 +1,37 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SatelliteDish, Clock, Navigation, Gauge, Battery, Power, Zap, ZapOff, WifiOff } from 'lucide-react';
+import { SatelliteDish, Clock, Navigation, Gauge, Battery, Zap, ZapOff, WifiOff, Radio, Power } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+import { es } from 'date-fns/locale';
 import type { CategorizedDevice } from '@/types/categorized-device';
+import { resolveCategory } from '@/lib/device-status';
+import { useNow } from '@/hooks/use-now';
 
 interface DeviceLiveStatusCardProps {
     device: CategorizedDevice;
 }
 
+const STATUS_CONFIG: Record<
+    CategorizedDevice['category'],
+    { color: string; bgColor: string; label: string; icon: typeof Gauge }
+> = {
+    live: { color: 'text-green-500', bgColor: 'bg-green-500', label: 'En Vivo', icon: Gauge },
+    idling: { color: 'text-blue-500', bgColor: 'bg-blue-500', label: 'Detenido', icon: Radio },
+    parked: { color: 'text-red-500', bgColor: 'bg-red-500', label: 'Apagado', icon: Power },
+    offline: { color: 'text-gray-400', bgColor: 'bg-gray-400', label: 'Offline', icon: WifiOff },
+};
+
 export function DeviceLiveStatusCard({ device }: DeviceLiveStatusCardProps) {
-    const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-    const isOffline =
-        device.battery <= 40 &&
-        (Date.now() - new Date(device.device_time).getTime()) > TWO_HOURS_MS;
-
-    let statusConfig = {
-        color: "text-red-500",
-        bgColor: "bg-red-500",
-        label: "Detenido",
-        icon: Power
-    };
-
-    if (isOffline) {
-        statusConfig = {
-            color: "text-gray-400",
-            bgColor: "bg-gray-400",
-            label: "Offline",
-            icon: WifiOff
-        };
-    } else if (device.speed > 0) {
-        statusConfig = {
-            color: "text-green-500",
-            bgColor: "bg-green-500",
-            label: "En Movimiento",
-            icon: Gauge
-        };
-    }
+    // Se reevalúa periódicamente: si el dispositivo dejó de transmitir no llega ningún
+    // mensaje nuevo por WebSocket que lo marque como offline, así que sin este tick la
+    // tarjeta se quedaría mostrando el último estado (p. ej. "En Vivo") indefinidamente.
+    const now = useNow();
+    const category = resolveCategory(device, now);
+    const statusConfig = STATUS_CONFIG[category];
     const titleText = device.model || 'Dispositivo';
+    const lastUpdate = new Date(device.device_time);
 
     return (
-        <Card className="absolute z-[1000] shadow-xl border-muted/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 
+        <Card className="absolute z-[1000] shadow-xl border-muted/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60
             md:top-4 md:right-16 md:w-72 md:left-auto md:bottom-auto
             bottom-20 left-4 right-4 w-auto rounded-xl">
             <CardHeader className="p-3 pb-2">
@@ -126,7 +120,10 @@ export function DeviceLiveStatusCard({ device }: DeviceLiveStatusCardProps) {
                         <div>
                             <p className="text-muted-foreground text-[9px] leading-none mb-0.5">Última actualización</p>
                             <p className="font-mono text-[10px] font-medium leading-none">
-                                {new Date(device.device_time).toLocaleString()}
+                                {lastUpdate.toLocaleString()}
+                                <span className="ml-1.5 font-sans text-muted-foreground">
+                                    ({formatDistanceToNow(lastUpdate, { addSuffix: true, locale: es })})
+                                </span>
                             </p>
                         </div>
                     </div>

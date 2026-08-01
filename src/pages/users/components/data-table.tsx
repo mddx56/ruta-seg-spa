@@ -16,9 +16,9 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, UsersRound } from "lucide-react";
 import {
     Select,
     SelectContent,
@@ -33,6 +33,8 @@ interface DataTableProps<TData, TValue> {
     pageCount: number;
     pagination: PaginationState;
     onPaginationChange: (pagination: PaginationState) => void;
+    isLoading?: boolean;
+    searchValue?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -41,6 +43,8 @@ export function DataTable<TData, TValue>({
     pageCount,
     pagination,
     onPaginationChange,
+    isLoading,
+    searchValue = "",
 }: DataTableProps<TData, TValue>) {
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
@@ -65,23 +69,19 @@ export function DataTable<TData, TValue>({
         manualPagination: true,
     });
 
+    // El input de búsqueda vive en el header de la página; lo reflejamos como filtro de columna aquí.
+    useEffect(() => {
+        table.getColumn("name")?.setFilterValue(searchValue);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searchValue]);
+
     return (
         <div className="space-y-4">
-            <div className="flex items-center py-4">
-                <Input
-                    placeholder="Filtrar nombres..."
-                    value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
-                    onChange={(event) =>
-                        table.getColumn("name")?.setFilterValue(event.target.value)
-                    }
-                    className="max-w-sm"
-                />
-            </div>
-            <div className="rounded-md border">
+            <div className="rounded-lg border overflow-hidden">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-muted/40">
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow key={headerGroup.id} className="hover:bg-transparent">
                                 {headerGroup.headers.map((header) => {
                                     return (
                                         <TableHead key={header.id}>
@@ -98,10 +98,21 @@ export function DataTable<TData, TValue>({
                         ))}
                     </TableHeader>
                     <TableBody>
-                        {table.getRowModel().rows?.length ? (
+                        {isLoading ? (
+                            Array.from({ length: pagination.pageSize ?? 8 }).map((_, i) => (
+                                <TableRow key={i} className="hover:bg-transparent">
+                                    {columns.map((_, j) => (
+                                        <TableCell key={j}>
+                                            <Skeleton className="h-4 w-full max-w-[140px]" />
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))
+                        ) : table.getRowModel().rows?.length ? (
                             table.getRowModel().rows.map((row) => (
                                 <TableRow
                                     key={row.id}
+                                    className="hover:bg-muted/50"
                                     data-state={row.getIsSelected() && "selected"}
                                 >
                                     {row.getVisibleCells().map((cell) => (
@@ -115,12 +126,15 @@ export function DataTable<TData, TValue>({
                                 </TableRow>
                             ))
                         ) : (
-                            <TableRow>
+                            <TableRow className="hover:bg-transparent">
                                 <TableCell
                                     colSpan={columns.length}
-                                    className="h-24 text-center"
+                                    className="h-40 text-center"
                                 >
-                                    No results.
+                                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                                        <UsersRound className="h-8 w-8 opacity-40" />
+                                        <p className="text-sm">No se encontraron usuarios.</p>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         )}
@@ -129,12 +143,11 @@ export function DataTable<TData, TValue>({
             </div>
             <div className="flex items-center justify-between px-2">
                 <div className="flex-1 text-sm text-muted-foreground">
-                    {table.getFilteredSelectedRowModel().rows.length} de{" "}
-                    {table.getFilteredRowModel().rows.length} filas seleccionadas.
+                    {table.getFilteredRowModel().rows.length} resultados en esta página
                 </div>
                 <div className="flex items-center space-x-6 lg:space-x-8">
                     <div className="flex items-center space-x-2">
-                        <p className="text-sm font-medium">Filas por pagina</p>
+                        <p className="text-sm font-medium">Filas por página</p>
                         <Select
                             value={`${table.getState().pagination.pageSize}`}
                             onValueChange={(value) => {
@@ -154,7 +167,7 @@ export function DataTable<TData, TValue>({
                         </Select>
                     </div>
                     <div className="flex w-[100px] items-center justify-center text-sm font-medium">
-                        Pagina {table.getState().pagination.pageIndex + 1} de{" "}
+                        Página {table.getState().pagination.pageIndex + 1} de{" "}
                         {table.getPageCount()}
                     </div>
                     <div className="flex items-center space-x-2">
@@ -164,7 +177,7 @@ export function DataTable<TData, TValue>({
                             onClick={() => table.setPageIndex(0)}
                             disabled={!table.getCanPreviousPage()}
                         >
-                            <span className="sr-only">ir a la primera pagina</span>
+                            <span className="sr-only">Ir a la primera página</span>
                             <ChevronsLeft className="h-4 w-4" />
                         </Button>
                         <Button
@@ -173,7 +186,7 @@ export function DataTable<TData, TValue>({
                             onClick={() => table.previousPage()}
                             disabled={!table.getCanPreviousPage()}
                         >
-                            <span className="sr-only">ir a la pagina anterior</span>
+                            <span className="sr-only">Ir a la página anterior</span>
                             <ChevronLeft className="h-4 w-4" />
                         </Button>
                         <Button
@@ -182,7 +195,7 @@ export function DataTable<TData, TValue>({
                             onClick={() => table.nextPage()}
                             disabled={!table.getCanNextPage()}
                         >
-                            <span className="sr-only">ir a la siguiente pagina</span>
+                            <span className="sr-only">Ir a la página siguiente</span>
                             <ChevronRight className="h-4 w-4" />
                         </Button>
                         <Button
@@ -191,7 +204,7 @@ export function DataTable<TData, TValue>({
                             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                             disabled={!table.getCanNextPage()}
                         >
-                            <span className="sr-only">ir a la ultima pagina</span>
+                            <span className="sr-only">Ir a la última página</span>
                             <ChevronsRight className="h-4 w-4" />
                         </Button>
                     </div>

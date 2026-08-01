@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { Plus, Search, X, Users, UserCheck, UserX } from "lucide-react";
 import { PaginationState } from "@tanstack/react-table";
 
 import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
@@ -10,7 +10,10 @@ import { UserNav } from "@/components/user-nav";
 import ThemeSwitch from "@/components/theme-switch";
 import topNav from "@/data/top-nav";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { userService } from "@/services/user-service";
+import { dashboardService } from "@/services/dashboard-service";
 import { User, UserFormValues } from "@/types/schemas";
 import { DataTable } from "./components/data-table";
 import { columns } from "./components/columns";
@@ -34,6 +37,7 @@ export default function UsersPage() {
     pageIndex: 0,
     pageSize: 10,
   });
+  const [searchValue, setSearchValue] = useState("");
 
 
   const queryClient = useQueryClient();
@@ -44,11 +48,23 @@ export default function UsersPage() {
     return role === "admin" || roleLiteral === "Administrador";
   }, [authUser]);
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["users", pagination.pageIndex, pagination.pageSize],
     queryFn: () =>
       userService.getUsers(pagination.pageIndex + 1, pagination.pageSize),
   });
+
+  const { data: statsResponse, isLoading: statsLoading } = useQuery({
+    queryKey: ["dashboard-stats"],
+    queryFn: () => dashboardService.getStats(),
+  });
+  const stats = statsResponse?.data;
+
+  const statCards = [
+    { title: "Total Usuarios", value: stats?.total_users ?? 0, icon: Users },
+    { title: "Con Instalaciones", value: stats?.users_with_installations ?? 0, icon: UserCheck },
+    { title: "Suspendidos", value: stats?.suspended_users ?? 0, icon: UserX },
+  ];
 
   const createMutation = useMutation({
     mutationFn: (data: UserFormValues) => userService.createUser(data),
@@ -183,12 +199,64 @@ export default function UsersPage() {
           transition={{ duration: 0.5 }}
           className="flex items-center justify-between space-y-2"
         >
-          <h2 className="text-3xl font-bold tracking-tight">Usuarios</h2>
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Usuarios</h2>
+            <p className="text-sm text-muted-foreground">
+              Cuentas con acceso al sistema y su estado.
+            </p>
+          </div>
           <div className="flex items-center space-x-2">
+            <div className="relative w-full max-w-[220px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nombre..."
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+                className="pl-9 pr-9"
+              />
+              {searchValue && (
+                <button
+                  type="button"
+                  onClick={() => setSearchValue("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground opacity-70 hover:opacity-100"
+                >
+                  <span className="sr-only">Limpiar búsqueda</span>
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
             <Button onClick={() => { setSelectedUser(null); setOpen(true); }}>
               <Plus className="mr-2 h-4 w-4" /> Agregar
             </Button>
           </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1, duration: 0.4 }}
+          className="grid gap-3 sm:grid-cols-3"
+        >
+          {statCards.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <Card key={stat.title}>
+                <CardContent className="flex items-center gap-3 p-3">
+                  <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-muted-foreground leading-none truncate">{stat.title}</p>
+                    {statsLoading ? (
+                      <div className="h-6 w-10 bg-muted animate-pulse rounded mt-1.5" />
+                    ) : (
+                      <p className="text-xl font-bold leading-none mt-1.5">{stat.value}</p>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </motion.div>
 
         <motion.div
@@ -208,6 +276,8 @@ export default function UsersPage() {
             pageCount={data?.pagination?.max_page || 0}
             pagination={pagination}
             onPaginationChange={setPagination}
+            isLoading={isLoading}
+            searchValue={searchValue}
           />
         </motion.div>
 

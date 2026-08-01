@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { resolveCategory } from "@/lib/device-status";
+import { useNow } from "@/hooks/use-now";
 import { DeviceDto } from "@/services/device-service";
 import { useDeviceStore } from "@/stores/device-store";
 import { useRealtimeStore } from "@/stores/realtime-store";
@@ -18,14 +20,31 @@ interface RealtimeDeviceSelectorProps {
 export function RealtimeDeviceSelector({
   className,
 }: RealtimeDeviceSelectorProps) {
-  const { all, live, idling, parked, offline } = useRealtimeStore(
-    useShallow((state) => ({
-      all: state.all,
-      live: state.live,
-      idling: state.idling,
-      parked: state.parked,
-      offline: state.offline,
-    })),
+  const { all: rawAll } = useRealtimeStore(
+    useShallow((state) => ({ all: state.all })),
+  );
+
+  // Reevalúa la categoría por tiempo transcurrido (ver resolveCategory): el store solo
+  // se actualiza cuando llega un mensaje nuevo por WebSocket, así que sin este tick un
+  // dispositivo que dejó de transmitir se quedaría en "En Vivo" para siempre.
+  const now = useNow();
+  const all = useMemo(
+    () =>
+      rawAll.map((d) => {
+        const category = resolveCategory(d, now);
+        return category === d.category ? d : { ...d, category };
+      }),
+    [rawAll, now],
+  );
+
+  const { live, idling, parked, offline } = useMemo(
+    () => ({
+      live: all.filter((d) => d.category === "live"),
+      idling: all.filter((d) => d.category === "idling"),
+      parked: all.filter((d) => d.category === "parked"),
+      offline: all.filter((d) => d.category === "offline"),
+    }),
+    [all],
   );
 
   // Fuente única de verdad para el dispositivo seleccionado (persistida)

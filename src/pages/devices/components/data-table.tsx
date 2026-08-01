@@ -16,11 +16,10 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/custom/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, SmartphoneNfc } from "lucide-react";
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
@@ -33,7 +32,6 @@ interface DataTableProps<TData, TValue> {
     onSortingChange?: OnChangeFn<SortingState>;
     columnFilters?: ColumnFiltersState;
     onColumnFiltersChange?: OnChangeFn<ColumnFiltersState>;
-    onSearch?: (value: string) => void;
     isLoading?: boolean;
 }
 
@@ -48,21 +46,8 @@ export function DataTable<TData, TValue>({
     onSortingChange,
     columnFilters,
     onColumnFiltersChange,
-    onSearch,
     isLoading,
 }: DataTableProps<TData, TValue>) {
-    const [searchTerm, setSearchTerm] = useState("");
-
-    // Simple debounce effect
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            if (onSearch) {
-                onSearch(searchTerm);
-            }
-        }, 500);
-        return () => clearTimeout(timer);
-    }, [searchTerm, onSearch]);
-
     const table = useReactTable({
         data,
         columns,
@@ -84,36 +69,11 @@ export function DataTable<TData, TValue>({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between py-4">
-                <div className="flex items-center space-x-4">
-                    <Input
-                        placeholder="Buscar..."
-                        value={searchTerm}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        className="max-w-sm"
-                    />
-                    <Select
-                        value={table.getColumn("status")?.getFilterValue() === undefined ? "all" : (table.getColumn("status")?.getFilterValue() ? "true" : "false")}
-                        onValueChange={(value) => {
-                            const filterValue = value === "all" ? undefined : value === "true";
-                            table.getColumn("status")?.setFilterValue(filterValue);
-                        }}
-                    >
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Estado" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="true">Activos</SelectItem>
-                            <SelectItem value="all">Todos</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-            <div className="rounded-md border">
+            <div className="rounded-lg border overflow-hidden">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-muted/40">
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow key={headerGroup.id} className="hover:bg-transparent">
                                 {headerGroup.headers.map((header) => {
                                     return (
                                         <TableHead key={header.id}>
@@ -131,15 +91,20 @@ export function DataTable<TData, TValue>({
                     </TableHeader>
                     <TableBody>
                         {isLoading ? (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center">
-                                    Cargando...
-                                </TableCell>
-                            </TableRow>
+                            Array.from({ length: pagination?.pageSize ?? 8 }).map((_, i) => (
+                                <TableRow key={i} className="hover:bg-transparent">
+                                    {columns.map((_, j) => (
+                                        <TableCell key={j}>
+                                            <Skeleton className="h-4 w-full max-w-[140px]" />
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))
                         ) : table.getRowModel().rows?.length ? (
                             table.getRowModel().rows.map((row) => (
                                 <TableRow
                                     key={row.id}
+                                    className="hover:bg-muted/50"
                                     data-state={row.getIsSelected() && "selected"}
                                 >
                                     {row.getVisibleCells().map((cell) => (
@@ -153,12 +118,15 @@ export function DataTable<TData, TValue>({
                                 </TableRow>
                             ))
                         ) : (
-                            <TableRow>
+                            <TableRow className="hover:bg-transparent">
                                 <TableCell
                                     colSpan={columns.length}
-                                    className="h-24 text-center"
+                                    className="h-40 text-center"
                                 >
-                                    No hay resultados.
+                                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                                        <SmartphoneNfc className="h-8 w-8 opacity-40" />
+                                        <p className="text-sm">No se encontraron dispositivos.</p>
+                                    </div>
                                 </TableCell>
                             </TableRow>
                         )}
