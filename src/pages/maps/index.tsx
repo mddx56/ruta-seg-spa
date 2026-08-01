@@ -55,7 +55,9 @@ export default function MapsPage() {
 
     // Iniciar WebSocket y Store de Realtime
     useRealtimeDevices();
-    const { all, selectedImei } = useRealtimeStore();
+    const all = useRealtimeStore((state) => state.all);
+    // selectedImei vive solo en device-store (fuente única, persistida)
+    const selectedImei = selectedDevice?.imei ?? null;
 
     // UI State for collapsible card
     const [isCollapsed, setIsCollapsed] = useState(false);
