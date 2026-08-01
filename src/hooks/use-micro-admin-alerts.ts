@@ -3,33 +3,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-hot-toast'
 import { useAuthStore } from '@/stores/auth-store'
 import type { MicroPrivateSocketMessage } from '@/types/micro'
-import { getEnvVariables } from '@/lib/get-env'
-
-function getWsUrl(): string {
-    const env = getEnvVariables()
-    if (env.VITE_WS_URL) {
-        return env.VITE_WS_URL
-    }
-    if (env.VITE_API_URL) {
-        try {
-            const url = new URL(env.VITE_API_URL, window.location.origin)
-            const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-            return `${protocol}//${url.host}`
-        } catch (e) {
-            console.warn('Error parsing VITE_API_URL to construct WS URL:', e)
-        }
-    }
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${protocol}//${window.location.host}`
-}
-
-const WS_BASE_URL = getWsUrl()
-
-const WS_CLOSE_TOKEN_EXPIRED = 4001
-const WS_CLOSE_INVALID_TOKEN = 4002
-
-const RECONNECT_BASE_MS = 3_000
-const RECONNECT_MAX_MS = 30_000
+import {
+    WS_BASE_URL,
+    WS_CLOSE_TOKEN_EXPIRED,
+    WS_CLOSE_INVALID_TOKEN,
+    nextReconnectDelay,
+    refreshAuthTokenShared,
+} from '@/lib/realtime-ws'
 
 /**
  * Canal privado (admin) de tiempo real para Micros: toast de multas nuevas
@@ -37,68 +17,42 @@ const RECONNECT_MAX_MS = 30_000
  * Montar UNA SOLA VEZ (página del mapa en vivo de Micros).
  */
 export function useMicroAdminAlerts() {
-    const { getToken, login, logout } = useAuthStore()
     const queryClient = useQueryClient()
 
     const wsRef = useRef<WebSocket | null>(null)
     const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const retryCountRef = useRef(0)
-    const isRefreshingRef = useRef(false)
 
     useEffect(() => {
         let mounted = true
+        const { getToken, logout } = useAuthStore.getState()
 
         function scheduleReconnect() {
             if (!mounted) return
             clearTimeout(reconnectTimeoutRef.current)
-            const delay = Math.min(
-                RECONNECT_BASE_MS * Math.pow(2, retryCountRef.current),
-                RECONNECT_MAX_MS,
-            )
+            const delay = nextReconnectDelay(retryCountRef.current)
             retryCountRef.current += 1
             reconnectTimeoutRef.current = setTimeout(connect, delay)
         }
 
         async function handleTokenExpired() {
-            if (isRefreshingRef.current) return
-            isRefreshingRef.current = true
-
-            const REFRESH_TOKEN_KEY = 'auth_refresh_token'
-            const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
-
-            if (!refreshToken) {
-                logout()
-                return
-            }
-
             try {
-                const { authService } = await import('@/services/auth-service')
-                const result = await authService.refreshToken(refreshToken)
-                const { access_token, refresh_token: newRefreshToken } = (result as any).data ?? result
-
-                const currentUser = useAuthStore.getState().user
-                if (currentUser) {
-                    login(access_token, currentUser, newRefreshToken ?? refreshToken)
-                } else {
-                    useAuthStore.setState({ token: access_token })
-                    localStorage.setItem('auth_token', access_token)
-                    if (newRefreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken)
-                }
-
+                await refreshAuthTokenShared()
                 retryCountRef.current = 0
                 if (mounted) connect()
             } catch (err) {
                 console.error('[WS Micros] Error al refrescar token, cerrando sesión:', err)
                 logout()
-            } finally {
-                isRefreshingRef.current = false
             }
         }
 
         function connect() {
             if (!mounted) return
             const token = getToken()
-            if (!token) return
+            if (!token) {
+                scheduleReconnect()
+                return
+            }
 
             const wsUrl = `${WS_BASE_URL}/api/realtime/ws?token=${encodeURIComponent(token)}`
             const ws = new WebSocket(wsUrl)

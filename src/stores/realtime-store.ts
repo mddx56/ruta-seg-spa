@@ -5,10 +5,9 @@ import type { CategorizedDevice } from '@/types/categorized-device';
 // Helpers
 // ──────────────────────────────────────────────
 
-function resolveCategory(speed: number, ignition?: boolean): CategorizedDevice['category'] {
-  if (speed > 5) return 'live';
-  if (ignition === true) return 'idling';
-  return 'parked';
+function parseTime(t?: string): number {
+  const ms = t ? Date.parse(t) : NaN;
+  return Number.isNaN(ms) ? 0 : ms;
 }
 
 function rebuildCategories(map: Record<string, CategorizedDevice>) {
@@ -37,9 +36,6 @@ interface RealtimeState {
   parked: CategorizedDevice[];
   offline: CategorizedDevice[];
 
-  // Device seleccionado (null = todos)
-  selectedImei: string | null;
-
   // Estado de carga
   isLoading: boolean;
   error: string | null;
@@ -57,7 +53,6 @@ interface RealtimeState {
     ignition?: boolean;
     category: CategorizedDevice['category'];
   }) => void;
-  selectDevice: (imei: string | null) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
@@ -69,16 +64,18 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
   idling: [],
   parked: [],
   offline: [],
-  selectedImei: null,
   isLoading: false,
   error: null,
 
   // ── 1. Carga inicial desde /api/devices/categories ────────────────
+  // Fusiona con lo ya presente: conserva la posición del socket si es más nueva que el snapshot REST.
   setInitialDevices: (devices) =>
-    set(() => {
+    set((state) => {
       const map: Record<string, CategorizedDevice> = {};
       devices.forEach((d) => {
-        map[d.imei] = d;
+        const live = state.devicesMap[d.imei];
+        map[d.imei] =
+          live && parseTime(live.device_time) > parseTime(d.device_time) ? live : d;
       });
       return { devicesMap: map, ...rebuildCategories(map) };
     }),
@@ -87,23 +84,27 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
   updateDeviceFromSocket: (update) =>
     set((state) => {
       const current = state.devicesMap[update.imei];
-      if (!current) return state; // device desconocido, ignorar
 
-      const category =
-        update.category ?? resolveCategory(update.speed, update.ignition);
+      // Mensaje fuera de orden (backlog de reconexión, jitter de red): ignorar.
+      if (current && parseTime(update.device_time) < parseTime(current.device_time)) {
+        return state;
+      }
 
-      const updated: CategorizedDevice = {
-        ...current,
-        ...update,
-        category,
-      };
+      // Device aún no visto en el snapshot REST: no descartar el dato en tiempo real.
+      const updated: CategorizedDevice = current
+        ? { ...current, ...update }
+        : {
+            placa: '',
+            make: '',
+            model: '',
+            color: '',
+            ...update,
+            battery: update.battery ?? 0,
+          };
 
       const newMap = { ...state.devicesMap, [update.imei]: updated };
       return { devicesMap: newMap, ...rebuildCategories(newMap) };
     }),
-
-  // ── 3. Selección de dispositivo ───────────────────────────────────
-  selectDevice: (imei) => set({ selectedImei: imei }),
 
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),

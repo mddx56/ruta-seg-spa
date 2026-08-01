@@ -3,36 +3,16 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useRealtimeStore } from '@/stores/realtime-store';
 import { realtimeService } from '@/services/realtime-service';
 import type { DeviceSocketEvent } from '@/types/categorized-device';
-import { getEnvVariables } from '@/lib/get-env';
+import {
+  WS_BASE_URL,
+  WS_CLOSE_TOKEN_EXPIRED,
+  WS_CLOSE_INVALID_TOKEN,
+  nextReconnectDelay,
+  refreshAuthTokenShared,
+} from '@/lib/realtime-ws';
 
-function getWsUrl(): string {
-  const env = getEnvVariables();
-  if (env.VITE_WS_URL) {
-    return env.VITE_WS_URL;
-  }
-  if (env.VITE_API_URL) {
-    try {
-      const url = new URL(env.VITE_API_URL, window.location.origin);
-      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      return `${protocol}//${url.host}`;
-    } catch (e) {
-      console.warn('Error parsing VITE_API_URL to construct WS URL:', e);
-    }
-  }
-  // Fallback if neither exists
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${protocol}//${window.location.host}`;
-}
-
-const WS_BASE_URL = getWsUrl();
-
-// Close codes sent by the server
-const WS_CLOSE_TOKEN_EXPIRED = 4001;
-const WS_CLOSE_INVALID_TOKEN = 4002;
-
-// Reconnect backoff constants
-const RECONNECT_BASE_MS = 3_000;
-const RECONNECT_MAX_MS  = 30_000;
+const INITIAL_FETCH_RETRY_BASE_MS = 5_000;
+const INITIAL_FETCH_RETRY_MAX_MS = 30_000;
 
 /**
  * Hook principal de tiempo real.
@@ -51,93 +31,79 @@ const RECONNECT_MAX_MS  = 30_000;
  *   Si el servidor cierra con código 4002 (INVALID_TOKEN) se hace logout.
  */
 export function useRealtimeDevices() {
-  const { getToken, login, logout } = useAuthStore();
-  const { setInitialDevices, updateDeviceFromSocket, setLoading, setError } =
-    useRealtimeStore();
-
   const wsRef              = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const initialFetchTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const retryCountRef      = useRef(0);
-  const isRefreshingRef    = useRef(false);
+  const initialFetchRetryRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
+
+    // Acciones estables leídas una vez: evita suscribir esta página a cada cambio del store.
+    const { getToken, logout } = useAuthStore.getState();
+    const { setInitialDevices, updateDeviceFromSocket, setLoading, setError } =
+      useRealtimeStore.getState();
+
+    function scheduleInitialFetchRetry() {
+      if (!mounted) return;
+      clearTimeout(initialFetchTimeoutRef.current);
+      const delay = Math.min(
+        INITIAL_FETCH_RETRY_BASE_MS * Math.pow(2, initialFetchRetryRef.current),
+        INITIAL_FETCH_RETRY_MAX_MS,
+      );
+      initialFetchRetryRef.current += 1;
+      initialFetchTimeoutRef.current = setTimeout(fetchInitialData, delay);
+    }
 
     async function fetchInitialData() {
       try {
         setLoading(true);
         const data = await realtimeService.getCategorizedDevices();
-        if (mounted) {
-          setInitialDevices(data);
-          setLoading(false);
-          setError(null);
-        }
+        if (!mounted) return;
+        setInitialDevices(data);
+        initialFetchRetryRef.current = 0;
+        setLoading(false);
+        setError(null);
       } catch (err: any) {
-        if (mounted) {
-          setError(err?.message ?? 'Error al cargar dispositivos');
-          setLoading(false);
-        }
+        if (!mounted) return;
+        setError(err?.message ?? 'Error al cargar dispositivos');
+        setLoading(false);
+        // Reintenta independiente del socket: el WS puede seguir conectado sin volver a llamar onopen.
+        scheduleInitialFetchRetry();
       }
     }
 
-    function scheduleReconnect(delayMs?: number) {
+    function scheduleReconnect() {
       if (!mounted) return;
       clearTimeout(reconnectTimeoutRef.current);
-      const delay = delayMs ?? Math.min(
-        RECONNECT_BASE_MS * Math.pow(2, retryCountRef.current),
-        RECONNECT_MAX_MS,
-      );
+      const delay = nextReconnectDelay(retryCountRef.current);
       retryCountRef.current += 1;
       console.log(`[WS] Reconectando en ${delay / 1000}s...`);
       reconnectTimeoutRef.current = setTimeout(connect, delay);
     }
 
     async function handleTokenExpired() {
-      if (isRefreshingRef.current) return;
-      isRefreshingRef.current = true;
-
-      const REFRESH_TOKEN_KEY = 'auth_refresh_token';
-      const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-
-      if (!refreshToken) {
-        console.warn('[WS] No hay refresh token disponible, cerrando sesión');
-        logout();
-        return;
-      }
-
       try {
         console.log('[WS] Token expirado — refrescando...');
-        // Dynamic import to avoid circular dependency
-        const { authService } = await import('@/services/auth-service');
-        const result = await authService.refreshToken(refreshToken);
-
-        const { access_token, refresh_token: newRefreshToken } = (result as any).data ?? result;
-
-        // Persist new tokens in store + localStorage
-        const currentUser = useAuthStore.getState().user;
-        if (currentUser) {
-          login(access_token, currentUser, newRefreshToken ?? refreshToken);
-        } else {
-          useAuthStore.setState({ token: access_token });
-          localStorage.setItem('auth_token', access_token);
-          if (newRefreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
-        }
-
+        await refreshAuthTokenShared();
         console.log('[WS] Token refrescado, reconectando...');
-        retryCountRef.current = 0; // reset backoff after successful refresh
+        retryCountRef.current = 0;
         if (mounted) connect();
       } catch (err) {
         console.error('[WS] Error al refrescar token, cerrando sesión:', err);
         logout();
-      } finally {
-        isRefreshingRef.current = false;
       }
     }
 
     function connect() {
       if (!mounted) return;
       const token = getToken();
-      if (!token) return;
+      if (!token) {
+        // Sin token todavía (carrera con la rehidratación de auth): reintentar en breve.
+        scheduleReconnect();
+        return;
+      }
 
       const wsUrl = `${WS_BASE_URL}/api/realtime/ws?token=${encodeURIComponent(token)}`;
       const ws = new WebSocket(wsUrl);
@@ -191,6 +157,7 @@ export function useRealtimeDevices() {
     return () => {
       mounted = false;
       clearTimeout(reconnectTimeoutRef.current);
+      clearTimeout(initialFetchTimeoutRef.current);
       if (wsRef.current) {
         wsRef.current.onclose = null;
         wsRef.current.onerror = null;

@@ -2,30 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMicroRealtimeStore } from '@/stores/micro-realtime-store'
 import type { MicroPublicSocketMessage } from '@/types/micro'
-import { getEnvVariables } from '@/lib/get-env'
-
-function getWsUrl(): string {
-    const env = getEnvVariables()
-    if (env.VITE_WS_URL) {
-        return env.VITE_WS_URL
-    }
-    if (env.VITE_API_URL) {
-        try {
-            const url = new URL(env.VITE_API_URL, window.location.origin)
-            const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-            return `${protocol}//${url.host}`
-        } catch (e) {
-            console.warn('Error parsing VITE_API_URL to construct WS URL:', e)
-        }
-    }
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${protocol}//${window.location.host}`
-}
-
-const WS_BASE_URL = getWsUrl()
-
-const RECONNECT_BASE_MS = 3_000
-const RECONNECT_MAX_MS = 30_000
+import { WS_BASE_URL, nextReconnectDelay } from '@/lib/realtime-ws'
 
 /**
  * Canal público de tiempo real para el mapa en vivo de Micros.
@@ -33,7 +10,6 @@ const RECONNECT_MAX_MS = 30_000
  * undefined para escuchar el topic `route:all`.
  */
 export function useMicroLiveMap(routeId?: string) {
-    const { updatePosition, setConnected, setError, reset } = useMicroRealtimeStore()
     const queryClient = useQueryClient()
 
     const wsRef = useRef<WebSocket | null>(null)
@@ -42,15 +18,14 @@ export function useMicroLiveMap(routeId?: string) {
 
     useEffect(() => {
         let mounted = true
+        // Acciones estables leídas una vez: evita suscribir este efecto a cambios de estado.
+        const { updatePosition, setConnected, setError, reset } = useMicroRealtimeStore.getState()
         reset()
 
         function scheduleReconnect() {
             if (!mounted) return
             clearTimeout(reconnectTimeoutRef.current)
-            const delay = Math.min(
-                RECONNECT_BASE_MS * Math.pow(2, retryCountRef.current),
-                RECONNECT_MAX_MS,
-            )
+            const delay = nextReconnectDelay(retryCountRef.current)
             retryCountRef.current += 1
             reconnectTimeoutRef.current = setTimeout(connect, delay)
         }

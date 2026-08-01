@@ -103,7 +103,7 @@ export default function MicroLiveMapPage() {
     useMicroAdminAlerts();
     // WS público de posiciones, acotado a la ruta seleccionada
     useMicroLiveMap(selectedRouteId || undefined);
-    const { all: livePositions } = useMicroRealtimeStore();
+    const livePositions = useMicroRealtimeStore((state) => state.all);
 
     const { data: vehicleRoutesData } = useQuery({
         queryKey: ["micro-vehicle-routes"],
