@@ -12,6 +12,7 @@
     "Versión App",
     "Backup",
     "Alarmas",
+    "Notificaciones",
     "Empresas"
   ],
   "admin": [
@@ -26,17 +27,20 @@
     "Micros",
     "Versión App",
     "Backup",
-    "Alarmas"
+    "Alarmas",
+    "Notificaciones"
   ],
   "user": [
     "Monitoreo",
     "Historial",
-    "Posiciones"
+    "Posiciones",
+    "Notificaciones"
   ],
   "installer": [
     "Dispositivos",
     "Gestión Flota",
     "Vehiculos",
-    "Instalaciones"
+    "Instalaciones",
+    "Notificaciones"
   ]
 }

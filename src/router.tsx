@@ -150,6 +150,12 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: "notifications",
+        lazy: async () => ({
+          Component: (await import("./pages/notifications")).default,
+        }),
+      },
+      {
         path: "tenants",
         lazy: async () => ({
           Component: (await import("./pages/tenants")).default,

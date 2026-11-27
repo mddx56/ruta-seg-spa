@@ -257,6 +257,12 @@ export const sidelinks: SideLink[] = [
     icon: <Database />,
   },
   {
+    title: "Notificaciones",
+    label: "",
+    href: "/notifications",
+    icon: <Bell />,
+  },
+  {
     title: "Empresas",
     label: "",
     href: "/tenants",

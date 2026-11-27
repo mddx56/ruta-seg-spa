@@ -15,6 +15,7 @@ import { User, LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
+import { NotificationBell } from '@/components/notification-bell'
 
 export function UserNav() {
     const { user, logout } = useAuthStore()
@@ -60,6 +61,8 @@ export function UserNav() {
     }
 
     return (
+        <div className="flex items-center gap-2">
+        <NotificationBell />
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -93,5 +96,6 @@ export function UserNav() {
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
+        </div>
     )
 }
