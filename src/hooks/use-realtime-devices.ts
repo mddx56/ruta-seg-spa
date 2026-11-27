@@ -4,9 +4,10 @@ import { useRealtimeStore } from '@/stores/realtime-store';
 import { realtimeService } from '@/services/realtime-service';
 import type { DeviceSocketEvent } from '@/types/categorized-device';
 import {
-  WS_BASE_URL,
+  buildWsUrl,
   WS_CLOSE_TOKEN_EXPIRED,
   WS_CLOSE_INVALID_TOKEN,
+  WS_CLOSE_TENANT_NOT_RESOLVED,
   nextReconnectDelay,
   refreshAuthTokenShared,
 } from '@/lib/realtime-ws';
@@ -105,7 +106,7 @@ export function useRealtimeDevices() {
         return;
       }
 
-      const wsUrl = `${WS_BASE_URL}/api/realtime/ws?token=${encodeURIComponent(token)}`;
+      const wsUrl = buildWsUrl(`/api/realtime/ws?token=${encodeURIComponent(token)}`);
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -143,6 +144,11 @@ export function useRealtimeDevices() {
         if (event.code === WS_CLOSE_INVALID_TOKEN) {
           console.warn('[WS] Servidor cerró con INVALID_TOKEN (4002), cerrando sesión');
           logout();
+          return;
+        }
+
+        if (event.code === WS_CLOSE_TENANT_NOT_RESOLVED) {
+          setError('Empresa no reconocida o deshabilitada.');
           return;
         }
 

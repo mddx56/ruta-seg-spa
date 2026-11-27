@@ -4,8 +4,13 @@ import { loadSlim } from "tsparticles-slim";
 import type { Engine } from "tsparticles-engine";
 import { UserAuthForm } from "./components/user-auth-form";
 import ThemeSwitch from "@/components/theme-switch";
+import { usePublicTenant } from "@/hooks/use-public-tenant";
 
 export default function SignIn() {
+  const { data: publicTenant } = usePublicTenant();
+  const branding = publicTenant?.settings?.branding;
+  const appName = branding?.app_name || publicTenant?.name || "Ruta Segura Scz";
+
   const particlesInit = useCallback(async (engine: Engine) => {
     await loadSlim(engine);
   }, []);
@@ -278,8 +283,11 @@ export default function SignIn() {
 
         <div className="relative z-10 mx-auto flex w-full flex-col justify-center space-y-3 sm:w-[350px] bg-background/80 backdrop-blur-sm px-5 py-4 rounded-lg shadow-lg border border-border">
           <div className="text-center">
+            {branding?.logo_url && (
+              <img src={branding.logo_url} alt={appName} className="mx-auto mb-2 h-12 w-auto object-contain" />
+            )}
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Ruta Segura Scz
+              {appName}
             </h1>
             <p className="text-xs text-muted-foreground mt-1">Sistema de seguimiento de rutas</p>
           </div>

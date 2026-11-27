@@ -28,7 +28,9 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover";
 
-import { vehicleSchema, VehicleFormValues } from "@/types/vehicles";
+import { buildVehicleSchema, VehicleFormValues } from "@/types/vehicles";
+import { usePublicTenant } from "@/hooks/use-public-tenant";
+import { isPlateRequired } from "@/types/tenants";
 import { getModels } from "@/services/model-service";
 import { userService } from "@/services/user-service";
 import vehicleColors from "@/data/vehicle-colors.json";
@@ -67,8 +69,12 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
         refetchOnWindowFocus: false,
     });
 
+    const { data: publicTenant } = usePublicTenant();
+    const plateRequired = isPlateRequired(publicTenant?.settings);
+    const schema = useMemo(() => buildVehicleSchema(plateRequired), [plateRequired]);
+
     const form = useForm<VehicleFormValues>({
-        resolver: zodResolver(vehicleSchema) as any,
+        resolver: zodResolver(schema) as any,
         defaultValues: initialData ? {
             placa: initialData.placa,
             description: initialData.description || "",
@@ -157,9 +163,9 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                             name="placa"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Placa <span className="text-xs font-normal text-muted-foreground">(Opcional)</span></FormLabel>
+                                    <FormLabel>Placa {!plateRequired && <span className="text-xs font-normal text-muted-foreground">(Opcional)</span>}</FormLabel>
                                     <FormControl>
-                                        <Input disabled={loading} placeholder="Sin placa" {...field} maxLength={8} />
+                                        <Input disabled={loading} placeholder={plateRequired ? "1234ABC" : "Sin placa"} {...field} maxLength={8} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>

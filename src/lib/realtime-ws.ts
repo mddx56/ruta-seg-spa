@@ -1,5 +1,6 @@
 import { getEnvVariables } from '@/lib/get-env';
 import { useAuthStore } from '@/stores/auth-store';
+import { appendTenantQuery } from '@/lib/tenant';
 
 // Compartido por los 3 hooks de WebSocket (devices, alertas de micros, mapa en vivo).
 function resolveWsUrl(): string {
@@ -25,6 +26,13 @@ export const WS_BASE_URL = resolveWsUrl();
 // Close codes enviados por el servidor.
 export const WS_CLOSE_TOKEN_EXPIRED = 4001;
 export const WS_CLOSE_INVALID_TOKEN = 4002;
+// Reconectar no sirve: el tenant no existe o está deshabilitado hasta que alguien lo corrija.
+export const WS_CLOSE_TENANT_NOT_RESOLVED = 4003;
+
+// El navegador no puede mandar headers en un WebSocket: el tenant viaja como ?tenant=.
+export function buildWsUrl(path: string): string {
+  return appendTenantQuery(`${WS_BASE_URL}${path}`);
+}
 
 const RECONNECT_BASE_MS = 3_000;
 const RECONNECT_MAX_MS = 30_000;

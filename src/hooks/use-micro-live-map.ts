@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMicroRealtimeStore } from '@/stores/micro-realtime-store'
 import type { MicroPublicSocketMessage } from '@/types/micro'
-import { WS_BASE_URL, nextReconnectDelay } from '@/lib/realtime-ws'
+import { buildWsUrl, nextReconnectDelay, WS_CLOSE_TENANT_NOT_RESOLVED } from '@/lib/realtime-ws'
 
 /**
  * Canal público de tiempo real para el mapa en vivo de Micros.
@@ -33,7 +33,7 @@ export function useMicroLiveMap(routeId?: string) {
         function connect() {
             if (!mounted) return
             const params = routeId ? `?route_id=${encodeURIComponent(routeId)}` : ''
-            const wsUrl = `${WS_BASE_URL}/api/realtime/public/ws${params}`
+            const wsUrl = buildWsUrl(`/api/realtime/public/ws${params}`)
             const ws = new WebSocket(wsUrl)
             wsRef.current = ws
 
@@ -62,9 +62,13 @@ export function useMicroLiveMap(routeId?: string) {
                 ws.close()
             }
 
-            ws.onclose = () => {
+            ws.onclose = (event) => {
                 wsRef.current = null
                 setConnected(false)
+                if (event.code === WS_CLOSE_TENANT_NOT_RESOLVED) {
+                    setError('Empresa no reconocida o deshabilitada.')
+                    return
+                }
                 scheduleReconnect()
             }
         }

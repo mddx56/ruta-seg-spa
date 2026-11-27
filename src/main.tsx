@@ -8,9 +8,12 @@ import './index.css'
 import router from "./router"
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/auth-store'
+import { captureTenantFromUrl } from '@/lib/tenant'
 
 
 const queryClient = new QueryClient()
+
+captureTenantFromUrl()
 
 // Initialize auth store from localStorage
 useAuthStore.getState().initialize()

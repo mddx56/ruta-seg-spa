@@ -21,6 +21,9 @@ import { User } from '@/types/auth'
 import { toast } from 'react-hot-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle, Mail, ArrowLeft } from 'lucide-react'
+import { appendTenantQuery } from '@/lib/tenant'
+import { usePublicTenant } from '@/hooks/use-public-tenant'
+import { isGoogleLoginEnabled } from '@/types/tenants'
 
 type View = 'login' | 'signup' | 'forgot' | 'check-email' | 'verify-email' | 'reset-password'
 type CheckEmailCtx = 'verify' | 'reset'
@@ -114,6 +117,8 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
     const [checkEmailCtx, setCheckEmailCtx] = useState<CheckEmailCtx>('verify')
     const [isLoading, setIsLoading] = useState(false)
     const [resendLoading, setResendLoading] = useState(false)
+    const { data: publicTenant } = usePublicTenant()
+    const showGoogleLogin = isGoogleLoginEnabled(publicTenant?.settings)
     const [error, setError] = useState<string | null>(locationState?.oauthError ?? null)
 
     // ─── Forms ───────────────────────────────────────────────────────────────
@@ -171,7 +176,7 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
         const top = Math.round((window.screen.height - height) / 2)
 
         const popup = window.open(
-            `${apiUrl}/auth/google`,
+            appendTenantQuery(`${apiUrl}/auth/google`),
             'google_oauth',
             `width=${width},height=${height},left=${left},top=${top},scrollbars=yes`
         )
@@ -400,8 +405,8 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
         return (
             <div className={cn('grid gap-4', className)} {...props}>
                 {errorBlock}
-                {googleButton}
-                {divider}
+                {showGoogleLogin && googleButton}
+                {showGoogleLogin && divider}
                 <Form {...loginForm}>
                     <form onSubmit={loginForm.handleSubmit(onLogin)} className="grid gap-3">
                         <FormField

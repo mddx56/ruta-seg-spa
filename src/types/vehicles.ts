@@ -31,6 +31,16 @@ export const vehicleSchema = z.object({
 
 export type VehicleFormValues = z.infer<typeof vehicleSchema>
 
+// La API valida igual (vehicle.plate_required del tenant); esto evita el viaje para enterarse.
+export function buildVehicleSchema(plateRequired: boolean) {
+    if (!plateRequired) return vehicleSchema;
+    return vehicleSchema.superRefine((values, ctx) => {
+        if (!values.placa?.trim()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['placa'], message: 'Placa es requerida.' });
+        }
+    });
+}
+
 export interface User {
     id: string;
     name: string;

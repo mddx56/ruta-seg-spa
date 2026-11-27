@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { AuthState, User } from '@/types/auth';
+import { setTenantOverride } from '@/lib/tenant';
 
 const TOKEN_KEY = 'auth_token';
 const REFRESH_TOKEN_KEY = 'auth_refresh_token';
@@ -28,6 +29,8 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
 
         set({ token: null, user: null, isAuthenticated: false });
+        // Si quedara, el próximo login iría con X-Tenant de otra empresa y la API lo rechazaría.
+        setTenantOverride(null);
 
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(REFRESH_TOKEN_KEY);

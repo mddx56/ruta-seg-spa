@@ -1,6 +1,7 @@
 import { getEnvVariables } from '@/lib/get-env';
 import axios, { AxiosInstance } from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
+import { getTenantSlug, tenantHeaders, TENANT_HEADER } from '@/lib/tenant';
 
 const { VITE_API_URL } = getEnvVariables();
 
@@ -19,6 +20,10 @@ const fetchClient = (): AxiosInstance => {
 
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+      }
+      const tenantSlug = getTenantSlug();
+      if (tenantSlug) {
+        config.headers[TENANT_HEADER] = tenantSlug;
       }
 
       return config;
@@ -73,9 +78,11 @@ const fetchClient = (): AxiosInstance => {
 
         try {
           // 1. Llamar al backend para refrescar tokens
-          const response = await axios.post(`${VITE_API_URL}/auth/refresh`, {
-            refresh_token: refreshToken,
-          });
+          const response = await axios.post(
+            `${VITE_API_URL}/auth/refresh`,
+            { refresh_token: refreshToken },
+            { headers: tenantHeaders() }
+          );
 
           const { access_token, refresh_token: new_refresh_token } = response.data.data;
 
