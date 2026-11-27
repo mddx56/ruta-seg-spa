@@ -2,6 +2,7 @@ import {
   Activity,
   AreaChart,
   Bell,
+  Building2,
   Bus,
   Ban,
   Car,
@@ -254,5 +255,11 @@ export const sidelinks: SideLink[] = [
     label: "",
     href: "/backup",
     icon: <Database />,
+  },
+  {
+    title: "Empresas",
+    label: "",
+    href: "/tenants",
+    icon: <Building2 />,
   },
 ];

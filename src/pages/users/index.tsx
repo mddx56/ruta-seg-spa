@@ -22,6 +22,7 @@ import { AlertModal } from "@/components/custom/alert-modal";
 import { toast } from "react-hot-toast";
 import { AdminResetPasswordModal } from "./components/admin-reset-password-modal";
 import { useAuthStore } from "@/stores/auth-store";
+import { isAdminRole } from "@/lib/roles";
 
 export default function UsersPage() {
   const { user: authUser } = useAuthStore();
@@ -45,7 +46,7 @@ export default function UsersPage() {
   const isAdmin = useMemo(() => {
     const role = (authUser?.role ? String(authUser.role) : "").trim().toLowerCase();
     const roleLiteral = (authUser as any)?.role_literal;
-    return role === "admin" || roleLiteral === "Administrador";
+    return isAdminRole(role) || roleLiteral === "Administrador";
   }, [authUser]);
 
   const { data, isLoading } = useQuery({

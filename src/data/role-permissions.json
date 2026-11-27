@@ -1,4 +1,19 @@
 {
+  "super_admin": [
+    "Dashboard",
+    "Monitoreo",
+    "Historial",
+    "Posiciones",
+    "Usuarios",
+    "Dispositivos",
+    "Instalaciones",
+    "Gestión Flota",
+    "Micros",
+    "Versión App",
+    "Backup",
+    "Alarmas",
+    "Empresas"
+  ],
   "admin": [
     "Dashboard",
     "Monitoreo",

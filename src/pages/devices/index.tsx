@@ -31,6 +31,7 @@ import * as XLSX from 'xlsx'
 import { format } from 'date-fns'
 import { PaginationState, SortingState, ColumnFiltersState } from '@tanstack/react-table'
 import { keepPreviousData } from '@tanstack/react-query'
+import { isAdminRole, ROLE_INSTALLER } from '@/lib/roles'
 
 export default function DevicePage() {
     const { user } = useAuthStore()
@@ -38,13 +39,13 @@ export default function DevicePage() {
 
     useEffect(() => {
         const role = user?.role ? String(user.role).trim().toLowerCase() : ''
-        if (user && role !== 'admin' && role !== 'installer') {
+        if (user && !isAdminRole(role) && role !== ROLE_INSTALLER) {
             navigate('/', { replace: true })
         }
     }, [user, navigate])
 
     const role = user?.role ? String(user.role).trim().toLowerCase() : ''
-    if (user && role !== 'admin' && role !== 'installer') {
+    if (user && !isAdminRole(role) && role !== ROLE_INSTALLER) {
         return null
     }
 

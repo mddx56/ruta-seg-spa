@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { isAdminRole } from "@/lib/roles";
 
 export const columns = (
     onEdit: (user: User) => void,
@@ -104,7 +105,7 @@ export const columns = (
 
                 return (
                     <div className="flex justify-center">
-                        {role === "admin" ? (
+                        {isAdminRole(role) ? (
                             <Badge variant="outline" className="bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-none">
                                 {label}
                             </Badge>
