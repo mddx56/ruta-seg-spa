@@ -29,6 +29,12 @@ import {
   MapPinned,
   Wrench,
   Smartphone,
+  ShieldCheck,
+  UserCog,
+  ScrollText,
+  LayoutTemplate,
+  KeyRound,
+  ListTree,
 } from "lucide-react";
 import { JSX } from "react";
 
@@ -37,6 +43,7 @@ export interface NavLink {
   label?: string;
   href: string;
   icon: JSX.Element;
+  superAdminOnly?: boolean;
 }
 
 export interface SideLink extends NavLink {
@@ -267,5 +274,20 @@ export const sidelinks: SideLink[] = [
     label: "",
     href: "/tenants",
     icon: <Building2 />,
+  },
+  {
+    title: "Administración",
+    label: "",
+    href: "/iam/roles",
+    icon: <ShieldCheck />,
+    sub: [
+      { title: "Roles", label: "", href: "/iam/roles", icon: <KeyRound /> },
+      { title: "Usuarios y roles", label: "", href: "/iam/users", icon: <UserCog /> },
+      { title: "Auditoría", label: "", href: "/iam/audit", icon: <ScrollText /> },
+      { title: "Plantillas de rol", label: "", href: "/platform/templates", icon: <LayoutTemplate />, superAdminOnly: true },
+      { title: "Acceso por empresa", label: "", href: "/platform/access", icon: <Building2 />, superAdminOnly: true },
+      { title: "Catálogo", label: "", href: "/platform/catalog", icon: <ListTree />, superAdminOnly: true },
+      { title: "Auditoría global", label: "", href: "/platform/audit", icon: <ScrollText />, superAdminOnly: true },
+    ],
   },
 ];

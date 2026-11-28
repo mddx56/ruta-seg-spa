@@ -13,7 +13,8 @@
     "Backup",
     "Alarmas",
     "Notificaciones",
-    "Empresas"
+    "Empresas",
+    "Administración"
   ],
   "admin": [
     "Dashboard",
@@ -28,7 +29,8 @@
     "Versión App",
     "Backup",
     "Alarmas",
-    "Notificaciones"
+    "Notificaciones",
+    "Administración"
   ],
   "user": [
     "Monitoreo",

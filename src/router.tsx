@@ -162,6 +162,60 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: "iam/roles",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/roles")).default,
+        }),
+      },
+      {
+        path: "iam/roles/:id",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/role-editor")).default,
+        }),
+      },
+      {
+        path: "iam/users",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/user-roles")).default,
+        }),
+      },
+      {
+        path: "iam/audit",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/audit")).default,
+        }),
+      },
+      {
+        path: "platform/templates",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/roles")).PlatformTemplatesPage,
+        }),
+      },
+      {
+        path: "platform/templates/:id",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/role-editor")).PlatformTemplateEditorPage,
+        }),
+      },
+      {
+        path: "platform/access",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/tenant-access")).default,
+        }),
+      },
+      {
+        path: "platform/catalog",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/catalog")).default,
+        }),
+      },
+      {
+        path: "platform/audit",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/audit")).PlatformAuditPage,
+        }),
+      },
+      {
         path: "profile",
         lazy: async () => ({
           Component: (await import("./pages/profile")).default,

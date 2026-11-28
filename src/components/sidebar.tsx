@@ -8,6 +8,7 @@ import { Layout, LayoutHeader } from './custom/layout'
 import Nav from './nav'
 import { motion, AnimatePresence } from 'motion/react'
 import { useAuthStore } from '@/stores/auth-store'
+import { isSuperAdminRole } from '@/lib/roles'
 
 interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
     isCollapsed: boolean
@@ -94,13 +95,19 @@ export default function Sidebar2({
                     className={`h-full flex-1 overflow-auto ${navOpened ? 'max-h-screen' : 'max-h-0 py-0 md:max-h-screen md:py-2'}`}
                     closeNav={() => setNavOpened(false)}
                     isCollapsed={isCollapsed}
-                    links={sidelinks.filter((link) => {
-                        const userRole = (user?.role ? String(user.role) : 'user').trim().toLowerCase()
-                        // @ts-ignore
-                        const allowedLinks = permissions[userRole] || []
-                        if (allowedLinks.includes('*')) return true
-                        return allowedLinks.includes(link.title)
-                    })}
+                    links={sidelinks
+                        .filter((link) => {
+                            const userRole = (user?.role ? String(user.role) : 'user').trim().toLowerCase()
+                            // @ts-ignore
+                            const allowedLinks = permissions[userRole] || []
+                            if (allowedLinks.includes('*')) return true
+                            return allowedLinks.includes(link.title)
+                        })
+                        .map((link) =>
+                            link.sub
+                                ? { ...link, sub: link.sub.filter((item) => !item.superAdminOnly || isSuperAdminRole(user?.role)) }
+                                : link,
+                        )}
                 />
 
                 <Button
