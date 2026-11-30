@@ -243,9 +243,9 @@ const router = createBrowserRouter([
         }),
       },
       {
-        path: "alarm-types",
+        path: "alarm-events",
         lazy: async () => ({
-          Component: (await import("./pages/alarm-types")).default,
+          Component: (await import("./pages/alarm-events")).default,
         }),
       },
       {

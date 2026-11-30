@@ -14,6 +14,7 @@ import { useRealtimeStore } from '@/stores/realtime-store';
 import { DeviceMarker } from './components/device-marker';
 import { FleetLayers } from './components/fleet-layers';
 import { FleetPanel } from './components/fleet-panel';
+import { GeofenceToggle } from './components/geofence-toggle';
 
 export default function MapsPage() {
     const { selectedDevice } = useDeviceStore();
@@ -76,6 +77,7 @@ export default function MapsPage() {
                     <FleetLayers devices={visibleDevices} selectedImei={selectedImei} />
                     {selectedFullDevice && <DeviceMarker key={selectedFullDevice.imei} device={selectedFullDevice} />}
                     <FleetPanel devices={all} visibleDevices={visibleDevices} selectedDevice={selectedFullDevice} />
+                    <GeofenceToggle />
                     <MapControls />
                 </BaseMap>
             </div>

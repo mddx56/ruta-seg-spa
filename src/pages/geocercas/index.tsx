@@ -1,137 +1,245 @@
-import { useEffect, useState } from 'react';
-import { Layout, LayoutBody, LayoutHeader } from '@/components/custom/layout';
-import { Button } from '@/components/custom/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { GeocercaModal } from './components/geocerca-modal';
-import { geocercaService, Geocerca } from '@/services/geocerca-service';
-import { Plus, Map as MapIcon, Edit, Trash } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { ColumnDef } from '@tanstack/react-table'
+import { MapPinned, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { toast } from 'react-hot-toast'
 
-export default function GeocercasPage() {
-    const [geocercas, setGeocercas] = useState<Geocerca[]>([]);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [selectedGeocerca, setSelectedGeocerca] = useState<Geocerca | undefined>(undefined);
-    const [loading, setLoading] = useState(true);
+import { AlertModal } from '@/components/custom/alert-modal'
+import { ClientCollection } from '@/components/data-view/client-collection'
+import { ColumnVisibility } from '@/components/data-view/column-visibility'
+import { DataPage } from '@/components/data-view/data-page'
+import { EmptyState } from '@/components/data-view/empty-state'
+import { RowMenu } from '@/components/data-view/row-menu'
+import { SegmentedFilter } from '@/components/data-view/segmented-filter'
+import { SimpleToolbar } from '@/components/data-view/simple-toolbar'
+import { SortableHeader } from '@/components/data-view/sortable-header'
+import { useViewMode } from '@/components/data-view/use-view-mode'
+import { Button } from '@/components/ui/button'
+import { getErrorMessage } from '@/lib/api-error'
+import { describeGeofence } from '@/lib/geofence-shape'
+import { isAdminRole } from '@/lib/roles'
+import { getAlarmRules } from '@/services/alarm-rule-service'
+import { createGeofence, deleteGeofence, getGeofences, toggleGeofenceStatus, updateGeofence } from '@/services/geofence-service'
+import { useAuthStore } from '@/stores/auth-store'
+import type { Geofence } from '@/types/geofence'
+import {
+    GeofenceCard,
+    GeofenceCardSkeleton,
+    GeofenceStatusBadge,
+    GeofenceSwatch,
+    geofenceMenuItems,
+    type GeofenceActions,
+} from './components/geofence-card'
+import { GeofenceModal, type GeofenceSubmission } from './components/geofence-modal'
+import { alertsOf, syncGeofenceRules } from './lib/sync-rules'
 
-    const fetchGeocercas = async () => {
-        setLoading(true);
-        try {
-            const data = await geocercaService.getAll();
-            setGeocercas(data);
-        } catch (error) {
-            console.error('Failed to fetch geocercas', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+type Dialog = { type: 'form'; geofence?: Geofence } | { type: 'delete'; geofence: Geofence } | null
+type Scope = 'active' | 'all'
 
-    useEffect(() => {
-        fetchGeocercas();
-    }, []);
+const SCOPES = [
+    { value: 'active', label: 'Activas' },
+    { value: 'all', label: 'Todas' },
+] as const
 
-    const handleCreate = async (data: any) => {
-        try {
-            await geocercaService.create(data);
-            fetchGeocercas();
-        } catch (error) {
-            console.error('Failed to create geocerca', error);
-        }
-    };
+export default function GeofencesPage() {
+    const queryClient = useQueryClient()
+    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
+    const [search, setSearch] = useState('')
+    const [mode, setMode] = useViewMode('geofences', 'tarjetas')
+    const [scope, setScope] = useState<Scope>('active')
+    const [dialog, setDialog] = useState<Dialog>(null)
 
-    const handleUpdate = async (data: any) => {
-        if (!selectedGeocerca) return;
-        try {
-            await geocercaService.update(selectedGeocerca.id, data);
-            fetchGeocercas();
-        } catch (error) {
-            console.error('Failed to update geocerca', error);
-        }
-    };
+    const geofencesQuery = useQuery({
+        queryKey: ['geofences', scope],
+        queryFn: () => getGeofences(scope === 'all'),
+    })
+    const rulesQuery = useQuery({
+        queryKey: ['alarm-rules'],
+        queryFn: getAlarmRules,
+        enabled: isAdmin,
+        retry: false,
+    })
+    const rules = useMemo(() => rulesQuery.data?.data ?? [], [rulesQuery.data])
+    const geofences = geofencesQuery.data?.data
 
-    const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar esta geocerca?')) return;
-        try {
-            await geocercaService.delete(id);
-            fetchGeocercas();
-        } catch (error) {
-            console.error('Failed to delete geocerca', error);
-        }
-    };
+    const refresh = () => Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['geofences'] }),
+        queryClient.invalidateQueries({ queryKey: ['alarm-rules'] }),
+    ])
 
-    const openCreateModal = () => {
-        setSelectedGeocerca(undefined);
-        setIsModalOpen(true);
-    };
+    const save = useMutation({
+        mutationFn: async ({ target, submission }: { target?: Geofence; submission: GeofenceSubmission }) => {
+            const response = target ? await updateGeofence(target.id, submission.input) : await createGeofence(submission.input)
+            if (isAdmin) await syncGeofenceRules(response.data.id, submission.input.name, submission.alerts, rules)
+            return response
+        },
+        onSuccess: (_response, { target }) => {
+            refresh()
+            toast.success(target ? 'Geocerca actualizada.' : 'Geocerca creada.')
+        },
+    })
 
-    const openEditModal = (geocerca: Geocerca) => {
-        setSelectedGeocerca(geocerca);
-        setIsModalOpen(true);
-    };
+    const toggle = useMutation({
+        mutationFn: (geofence: Geofence) => toggleGeofenceStatus(geofence.id),
+        onSuccess: (_response, geofence) => {
+            refresh()
+            toast.success(geofence.status ? 'Geocerca pausada.' : 'Geocerca reactivada.')
+        },
+        onError: (error) => toast.error(getErrorMessage(error)),
+    })
+
+    const destroy = useMutation({
+        mutationFn: (geofence: Geofence) => deleteGeofence(geofence.id),
+        onSuccess: () => {
+            refresh()
+            toast.success('Geocerca eliminada.')
+        },
+        onError: (error) => toast.error(getErrorMessage(error)),
+    })
+
+    const closeDialog = () => setDialog(null)
+
+    const actions = useMemo<GeofenceActions>(
+        () => ({
+            canManage: isAdmin,
+            onEdit: (geofence) => setDialog({ type: 'form', geofence }),
+            onToggle: (geofence) => toggle.mutate(geofence),
+            onDelete: (geofence) => setDialog({ type: 'delete', geofence }),
+        }),
+        [isAdmin, toggle],
+    )
+
+    const alertCounts = useMemo(() => {
+        const counts = new Map<string, number>()
+        rules.forEach((rule) => rule.geofence_id && counts.set(rule.geofence_id, (counts.get(rule.geofence_id) ?? 0) + 1))
+        return counts
+    }, [rules])
+
+    const columns = useMemo<ColumnDef<Geofence>[]>(
+        () => [
+            {
+                accessorKey: 'name',
+                header: ({ column }) => <SortableHeader column={column} title="Geocerca" />,
+                cell: ({ row }) => (
+                    <span className="flex items-center gap-3">
+                        <GeofenceSwatch color={row.original.color} />
+                        <span className="font-medium">{row.original.name}</span>
+                    </span>
+                ),
+                enableHiding: false,
+            },
+            {
+                id: 'shape',
+                header: 'Forma',
+                cell: ({ row }) => <span className="text-sm text-muted-foreground">{describeGeofence(row.original)}</span>,
+                enableSorting: false,
+                meta: { label: 'Forma' },
+            },
+            {
+                id: 'alerts',
+                header: 'Avisos',
+                cell: ({ row }) => <span className="text-sm">{alertCounts.get(row.original.id) ?? 0}</span>,
+                enableSorting: false,
+                meta: { label: 'Avisos' },
+            },
+            {
+                id: 'status',
+                header: 'Estado',
+                cell: ({ row }) => <GeofenceStatusBadge active={row.original.status} />,
+                enableSorting: false,
+                meta: { label: 'Estado' },
+            },
+            {
+                id: 'actions',
+                header: ({ table }) => <ColumnVisibility table={table} />,
+                cell: ({ row }) => <RowMenu items={geofenceMenuItems(row.original, actions)} />,
+                enableHiding: false,
+                enableSorting: false,
+                meta: { className: 'w-[70px]' },
+            },
+        ],
+        [actions, alertCounts],
+    )
+
+    const hasSearch = search.trim() !== ''
+    const editing = dialog?.type === 'form' ? dialog.geofence : undefined
+    const deleting = dialog?.type === 'delete' ? dialog.geofence : undefined
 
     return (
-        <Layout>
-            <LayoutHeader>
-                <div className="flex w-full items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Geocercas</h1>
-                        <p className="text-muted-foreground">
-                            Gestione las zonas geográficas y sus alertas.
-                        </p>
-                    </div>
-                    <Button onClick={openCreateModal}>
-                        <Plus className="mr-2 h-4 w-4" />
-                        Nueva Geocerca
-                    </Button>
-                </div>
-            </LayoutHeader>
+        <DataPage title="Geocercas" description="Zonas del mapa. Puedes avisar cuando un vehículo entre o salga de ellas.">
+            <SimpleToolbar
+                search={search}
+                onSearch={setSearch}
+                searchPlaceholder="Buscar geocerca"
+                searchLabel="Buscar geocercas"
+                total={geofences?.length}
+                singular="geocerca"
+                plural="geocercas"
+                mode={mode}
+                onModeChange={setMode}
+                addLabel="Nueva geocerca"
+                onAdd={() => setDialog({ type: 'form' })}
+                onRefresh={() => geofencesQuery.refetch()}
+                isRefreshing={geofencesQuery.isFetching}
+                filters={<SegmentedFilter label="Estado" options={SCOPES} value={scope} onChange={setScope} />}
+            />
 
-            <LayoutBody className="space-y-4">
-                {loading ? (
-                    <div className="text-center py-10">Cargando...</div>
-                ) : geocercas.length === 0 ? (
-                    <div className="text-center py-10 text-muted-foreground">
-                        No hay geocercas creadas.
-                    </div>
-                ) : (
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {geocercas.map((geocerca) => (
-                            <Card key={geocerca.id}>
-                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                    <CardTitle className="text-sm font-medium">
-                                        {geocerca.name}
-                                    </CardTitle>
-                                    <MapIcon className="h-4 w-4 text-muted-foreground" />
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="text-xs text-muted-foreground mb-4">
-                                        {geocerca.description || 'Sin descripción'}
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs bg-secondary px-2 py-1 rounded-md">
-                                            {geocerca.type}
-                                        </span>
-                                        <div className="flex gap-2">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditModal(geocerca)}>
-                                                <Edit className="h-4 w-4" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(geocerca.id)}>
-                                                <Trash className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </div>
-                )}
+            <ClientCollection
+                tableId="geofences"
+                data={geofences}
+                columns={columns}
+                getRowId={(geofence) => geofence.id}
+                mode={mode}
+                isLoading={geofencesQuery.isLoading}
+                isFetching={geofencesQuery.isFetching}
+                search={search}
+                searchText={(geofence) => `${geofence.name} ${geofence.description ?? ''}`}
+                renderCard={(geofence) => <GeofenceCard geofence={geofence} actions={actions} />}
+                cardSkeleton={<GeofenceCardSkeleton />}
+                onRowClick={(geofence) => setDialog({ type: 'form', geofence })}
+                empty={
+                    <EmptyState
+                        icon={MapPinned}
+                        title={hasSearch ? 'Ninguna geocerca coincide' : 'Todavía no hay geocercas'}
+                        description={hasSearch ? 'Prueba con otra búsqueda.' : 'Dibuja la primera zona en el mapa.'}
+                        action={
+                            hasSearch ? (
+                                <Button variant="outline" onClick={() => setSearch('')}>
+                                    Limpiar búsqueda
+                                </Button>
+                            ) : (
+                                <Button onClick={() => setDialog({ type: 'form' })}>
+                                    <Plus className="mr-2 h-4 w-4" /> Nueva geocerca
+                                </Button>
+                            )
+                        }
+                    />
+                }
+            />
 
-                <GeocercaModal
-                    isOpen={isModalOpen}
-                    onClose={() => setIsModalOpen(false)}
-                    onSubmit={selectedGeocerca ? handleUpdate : handleCreate}
-                    initialData={selectedGeocerca}
-                    key={selectedGeocerca?.id || 'new'} // Force re-render on change
-                />
-            </LayoutBody>
-        </Layout>
-    );
+            <GeofenceModal
+                isOpen={dialog?.type === 'form'}
+                onClose={closeDialog}
+                geofence={editing ?? null}
+                others={geofences ?? []}
+                initialAlerts={alertsOf(editing?.id, rules)}
+                canManageAlerts={isAdmin}
+                loading={save.isPending}
+                onConfirm={async (submission) => {
+                    await save.mutateAsync({ target: editing, submission })
+                    closeDialog()
+                }}
+            />
+
+            <AlertModal
+                isOpen={dialog?.type === 'delete'}
+                onClose={closeDialog}
+                onConfirm={() => deleting && destroy.mutate(deleting, { onSettled: closeDialog })}
+                loading={destroy.isPending}
+                title="¿Eliminar esta geocerca?"
+                description="No se puede eliminar si una ruta o una regla la usa; en ese caso, pausa la geocerca."
+                confirmLabel="Eliminar"
+            />
+        </DataPage>
+    )
 }

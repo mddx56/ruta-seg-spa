@@ -250,16 +250,16 @@ export const sidelinks: SideLink[] = [
     icon: <Bell />,
     sub: [
       {
-        title: "Tipos de Alarma",
-        label: "",
-        href: "/alarm-types",
-        icon: <Bell />,
-      },
-      {
         title: "Reglas",
         label: "",
         href: "/alarm-rules",
         icon: <Wrench />,
+      },
+      {
+        title: "Historial de eventos",
+        label: "",
+        href: "/alarm-events",
+        icon: <Bell />,
       },
     ],
   },
