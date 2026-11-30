@@ -8,10 +8,12 @@ import {
   WS_CLOSE_TOKEN_EXPIRED,
   WS_CLOSE_INVALID_TOKEN,
   WS_CLOSE_TENANT_NOT_RESOLVED,
+  WS_CLOSE_CONNECTION_LIMIT,
   nextReconnectDelay,
   refreshAuthTokenShared,
 } from '@/lib/realtime-ws';
 
+const RESYNC_INTERVAL_MS = 60_000;
 const INITIAL_FETCH_RETRY_BASE_MS = 5_000;
 const INITIAL_FETCH_RETRY_MAX_MS = 30_000;
 
@@ -57,19 +59,19 @@ export function useRealtimeDevices() {
       initialFetchTimeoutRef.current = setTimeout(fetchInitialData, delay);
     }
 
-    async function fetchInitialData() {
+    async function fetchInitialData(silent = false) {
       try {
-        setLoading(true);
+        if (!silent) setLoading(true);
         const data = await realtimeService.getCategorizedDevices();
         if (!mounted) return;
         setInitialDevices(data);
         initialFetchRetryRef.current = 0;
-        setLoading(false);
+        if (!silent) setLoading(false);
         setError(null);
       } catch (err: any) {
         if (!mounted) return;
         setError(err?.message ?? 'Error al cargar dispositivos');
-        setLoading(false);
+        if (!silent) setLoading(false);
         // Reintenta independiente del socket: el WS puede seguir conectado sin volver a llamar onopen.
         scheduleInitialFetchRetry();
       }
@@ -152,6 +154,11 @@ export function useRealtimeDevices() {
           return;
         }
 
+        if (event.code === WS_CLOSE_CONNECTION_LIMIT) {
+          setError('Demasiadas conexiones abiertas. Cierra otras pestañas o ventanas y recarga.');
+          return;
+        }
+
         // Normal disconnect — exponential backoff
         console.log('[WS] Desconectado. Intentando reconectar...');
         scheduleReconnect();
@@ -160,8 +167,16 @@ export function useRealtimeDevices() {
 
     connect();
 
+    const resyncTimer = setInterval(() => fetchInitialData(true), RESYNC_INTERVAL_MS);
+    const resyncOnVisible = () => {
+      if (document.visibilityState === 'visible') fetchInitialData(true);
+    };
+    document.addEventListener('visibilitychange', resyncOnVisible);
+
     return () => {
       mounted = false;
+      clearInterval(resyncTimer);
+      document.removeEventListener('visibilitychange', resyncOnVisible);
       clearTimeout(reconnectTimeoutRef.current);
       clearTimeout(initialFetchTimeoutRef.current);
       if (wsRef.current) {

@@ -1,167 +1,144 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Plus, Tag } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
-import { Button } from "@/components/ui/button";
-import {
-  getMakes,
-  createMake,
-  updateMake,
-  deleteMake,
-} from "@/services/make-service";
-import { Make, MakeFormValues } from "@/types/makes";
-import { DataTable } from "./components/data-table";
-import { columns } from "./components/columns";
-import { MakeModal } from "./components/make-modal";
 import { AlertModal } from "@/components/custom/alert-modal";
-import { toast } from "react-hot-toast";
+import { ClientCollection } from "@/components/data-view/client-collection";
+import { ColumnVisibility } from "@/components/data-view/column-visibility";
+import { DataPage } from "@/components/data-view/data-page";
+import { EmptyState } from "@/components/data-view/empty-state";
+import { RowMenu } from "@/components/data-view/row-menu";
+import { SimpleToolbar } from "@/components/data-view/simple-toolbar";
+import { SortableHeader } from "@/components/data-view/sortable-header";
+import { useViewMode } from "@/components/data-view/use-view-mode";
+import { Button } from "@/components/ui/button";
+import { useCatalogCrud } from "@/hooks/use-catalog-crud";
+import { createMake, deleteMake, getMakes, updateMake } from "@/services/make-service";
+import type { Make, MakeFormValues } from "@/types/makes";
+import { MakeCard, MakeCardSkeleton, makeMenuItems, type MakeActions } from "./components/make-card";
+import { MakeFormDialog } from "./components/make-form-dialog";
+
+type Dialog = { type: "form"; make?: Make } | { type: "delete"; make: Make } | null;
 
 export default function MakesPage() {
-  const [open, setOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [selectedMake, setSelectedMake] = useState<Make | null>(null);
+    const [search, setSearch] = useState("");
+    const [mode, setMode] = useViewMode("makes", "lista");
+    const [dialog, setDialog] = useState<Dialog>(null);
 
+    const { data, isLoading, isFetching, refetch } = useQuery({ queryKey: ["makes"], queryFn: getMakes });
+    const { save, destroy } = useCatalogCrud<MakeFormValues, Make>({
+        queryKey: ["makes"],
+        create: createMake,
+        update: updateMake,
+        remove: deleteMake,
+        messages: { created: "Marca creada.", updated: "Marca actualizada.", removed: "Marca eliminada." },
+    });
 
-  const queryClient = useQueryClient();
+    const closeDialog = () => setDialog(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["makes"],
-    queryFn: getMakes,
-  });
+    const actions = useMemo<MakeActions>(
+        () => ({
+            onEdit: (make) => setDialog({ type: "form", make }),
+            onDelete: (make) => setDialog({ type: "delete", make }),
+        }),
+        [],
+    );
 
-  const createMutation = useMutation({
-    mutationFn: (data: MakeFormValues) => createMake(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["makes"] });
-      setOpen(false);
-      toast.success("Marca creada correctamente.");
-    },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Algo salió mal.");
-    },
-  });
+    const columns = useMemo<ColumnDef<Make>[]>(
+        () => [
+            {
+                accessorKey: "name",
+                header: ({ column }) => <SortableHeader column={column} title="Nombre" />,
+                cell: ({ row }) => <span className="font-medium uppercase">{row.original.name}</span>,
+                enableHiding: false,
+            },
+            {
+                id: "actions",
+                header: ({ table }) => <ColumnVisibility table={table} />,
+                cell: ({ row }) => <RowMenu items={makeMenuItems(row.original, actions)} />,
+                enableHiding: false,
+                enableSorting: false,
+                meta: { className: "w-[70px]" },
+            },
+        ],
+        [actions],
+    );
 
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: MakeFormValues }) =>
-      updateMake(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["makes"] });
-      setOpen(false);
-      setSelectedMake(null);
-      toast.success("Marca actualizada correctamente.");
-    },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Algo salió mal.");
-    },
-  });
+    const hasSearch = search.trim() !== "";
+    const formMake = dialog?.type === "form" ? dialog.make : undefined;
+    const deletingMake = dialog?.type === "delete" ? dialog.make : undefined;
 
-  const deleteMutation = useMutation({
-    mutationFn: (id: string) => deleteMake(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["makes"] });
-      setDeleteOpen(false);
-      setSelectedMake(null);
-      toast.success("Marca eliminada correctamente.");
-    },
-    onError: (error: any) => {
-      toast.error(error?.response?.data?.message || "Algo salió mal.");
-    },
-  });
-
-  const onEdit = (make: Make) => {
-    setSelectedMake(make);
-    setOpen(true);
-  };
-
-  const onDelete = (make: Make) => {
-    setSelectedMake(make);
-    setDeleteOpen(true);
-  };
-
-  const onSubmit = (data: MakeFormValues) => {
-    if (selectedMake) {
-      updateMutation.mutate({ id: selectedMake.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
-
-  const onDeleteConfirm = () => {
-    if (selectedMake) {
-      deleteMutation.mutate(selectedMake.id);
-    }
-  };
-
-  return (
-    <Layout>
-      <LayoutHeader>
-        <TopNav links={topNav} />
-        <div className="ml-auto flex items-center space-x-4">
-          <ThemeSwitch />
-          <UserNav />
-        </div>
-      </LayoutHeader>
-
-      <LayoutBody className="space-y-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex items-center justify-between space-y-2"
-        >
-          <h2 className="text-3xl font-bold tracking-tight">Marcas</h2>
-          <div className="flex items-center space-x-2">
-            <Button onClick={() => { setSelectedMake(null); setOpen(true); }}>
-              <Plus className="mr-2 h-4 w-4" /> Agregar
-            </Button>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-          className="h-full flex-1 flex-col space-y-8 md:flex"
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center h-64">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
-          ) : (
-            <DataTable
-              columns={columns(onEdit, onDelete)}
-              data={data?.data || []}
+    return (
+        <DataPage title="Marcas" description="Fabricantes disponibles al registrar modelos y vehículos.">
+            <SimpleToolbar
+                search={search}
+                onSearch={setSearch}
+                searchPlaceholder="Buscar marca"
+                searchLabel="Buscar marcas"
+                total={data?.data.length}
+                singular="marca"
+                plural="marcas"
+                mode={mode}
+                onModeChange={setMode}
+                addLabel="Agregar marca"
+                onAdd={() => setDialog({ type: "form" })}
+                onRefresh={() => refetch()}
+                isRefreshing={isFetching}
             />
-          )}
-        </motion.div>
 
-        <MakeModal
-          isOpen={open}
-          onClose={() => {
-            setOpen(false);
-            setSelectedMake(null);
-          }}
-          onConfirm={onSubmit}
-          loading={createMutation.isPending || updateMutation.isPending}
-          initialData={selectedMake}
-        />
+            <ClientCollection
+                tableId="makes"
+                data={data?.data}
+                columns={columns}
+                getRowId={(make) => make.id}
+                mode={mode}
+                isLoading={isLoading}
+                isFetching={isFetching}
+                search={search}
+                searchText={(make) => make.name}
+                renderCard={(make) => <MakeCard make={make} actions={actions} />}
+                cardSkeleton={<MakeCardSkeleton />}
+                empty={
+                    <EmptyState
+                        icon={Tag}
+                        title={hasSearch ? "Ninguna marca coincide" : "Todavía no hay marcas"}
+                        description={hasSearch ? "Prueba con otra búsqueda." : "Agrega la primera para empezar."}
+                        action={
+                            hasSearch ? (
+                                <Button variant="outline" onClick={() => setSearch("")}>
+                                    Limpiar búsqueda
+                                </Button>
+                            ) : (
+                                <Button onClick={() => setDialog({ type: "form" })}>
+                                    <Plus className="mr-2 h-4 w-4" /> Agregar marca
+                                </Button>
+                            )
+                        }
+                    />
+                }
+            />
 
-        <AlertModal
-          isOpen={deleteOpen}
-          onClose={() => {
-            setDeleteOpen(false);
-            setSelectedMake(null);
-          }}
-          onConfirm={onDeleteConfirm}
-          loading={deleteMutation.isPending}
-        />
-      </LayoutBody>
-    </Layout>
-  );
+            <MakeFormDialog
+                isOpen={dialog?.type === "form"}
+                onClose={closeDialog}
+                make={formMake}
+                loading={save.isPending}
+                onConfirm={async (values) => {
+                    await save.mutateAsync({ item: formMake, values });
+                    closeDialog();
+                }}
+            />
+
+            <AlertModal
+                isOpen={dialog?.type === "delete"}
+                onClose={closeDialog}
+                onConfirm={() => deletingMake && destroy.mutate(deletingMake, { onSettled: closeDialog })}
+                loading={destroy.isPending}
+                title="¿Eliminar marca?"
+                description={`¿Seguro que deseas eliminar la marca ${deletingMake?.name ?? ""}?`}
+                confirmLabel="Eliminar"
+            />
+        </DataPage>
+    );
 }

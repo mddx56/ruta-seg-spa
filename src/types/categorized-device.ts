@@ -13,6 +13,11 @@ export interface CategorizedDevice {
   category: 'live' | 'idling' | 'parked' | 'offline';
   battery: number;
   ignition?: boolean;
+  server_time?: string;
+  last_seen?: string;
+  online?: boolean;
+  movement?: string;
+  gps?: 'fix' | 'no_fix' | 'clock_adjusted' | 'unknown';
 }
 
 export type CategorizedDevicesResponse = CategorizedDevice[];
@@ -32,5 +37,6 @@ export interface DeviceSocketEvent {
     ignition?: boolean;
     satellites?: number;
     category: 'live' | 'idling' | 'parked' | 'offline';
+    online?: boolean;
   };
 }

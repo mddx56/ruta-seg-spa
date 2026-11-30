@@ -1,10 +1,7 @@
-import { Modal } from '@/components/custom/modal'
+import { FormDialog } from '@/components/custom/form-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Device } from '@/types/schemas'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 
-// Extended interface for the detail view including nested objects
 interface DeviceDetailData extends Device {
     active_vehicle?: {
         id: string
@@ -52,22 +49,19 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
     loading
 }) => {
     return (
-        <Modal
+        <FormDialog
             title="Detalle del Dispositivo"
             description="Información de hardware y configuración asignada."
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-xl"
+            size="md"
         >
             {loading && !data ? (
                 <div className="py-12 flex justify-center">
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 </div>
             ) : data ? (
-                <ScrollArea className="max-h-[70vh]">
-                    <div className="space-y-8 px-1 py-4">
-                        
-                        {/* Hardware y Conectividad */}
+                <div className="space-y-8">
                         <div>
                             <h4 className="text-sm font-medium mb-3">Hardware & SIM</h4>
                             <div className="rounded-md border bg-card text-card-foreground shadow-sm">
@@ -98,8 +92,6 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                                 </dl>
                             </div>
                         </div>
-
-                        {/* Vehículo y Propietario */}
                         <div>
                             <h4 className="text-sm font-medium mb-3">Vehículo Asignado</h4>
                             <div className="rounded-md border bg-card text-card-foreground shadow-sm">
@@ -127,8 +119,6 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                                 )}
                             </div>
                         </div>
-
-                        {/* Grupos */}
                         {data.groups && data.groups.length > 0 && (
                             <div>
                                 <h4 className="text-sm font-medium mb-3">Grupos de Monitoreo</h4>
@@ -145,15 +135,8 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
                             </div>
                         )}
                         
-                    </div>
-                </ScrollArea>
+                </div>
             ) : null}
-
-            <div className="flex justify-end pt-4">
-                <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
-                    Cerrar
-                </Button>
-            </div>
-        </Modal>
+        </FormDialog>
     )
 }

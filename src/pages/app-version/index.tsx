@@ -7,11 +7,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/custom/button";
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { motion } from "motion/react";
 import {
     Card,
@@ -40,6 +36,7 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/custom/date-picker";
 import { appVersionService } from "@/services/app-version-service";
+import { AppHeader } from "@/components/app-header";
 
 const formSchema = z.object({
     version_name: z.string().min(1, "El nombre de la versión es requerido").max(50, "Máximo 50 caracteres"),
@@ -154,13 +151,7 @@ export default function AppVersionPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
             <LayoutBody className="space-y-4">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

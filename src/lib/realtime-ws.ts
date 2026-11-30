@@ -28,6 +28,8 @@ export const WS_CLOSE_TOKEN_EXPIRED = 4001;
 export const WS_CLOSE_INVALID_TOKEN = 4002;
 // Reconectar no sirve: el tenant no existe o está deshabilitado hasta que alguien lo corrija.
 export const WS_CLOSE_TENANT_NOT_RESOLVED = 4003;
+// El usuario ya tiene el máximo de conexiones abiertas: reintentar solo empeora el problema.
+export const WS_CLOSE_CONNECTION_LIMIT = 4004;
 
 // El navegador no puede mandar headers en un WebSocket: el tenant viaja como ?tenant=.
 export function buildWsUrl(path: string): string {
@@ -55,7 +57,7 @@ async function doRefresh(): Promise<string> {
   // Import dinámico para evitar dependencia circular con auth-service.
   const { authService } = await import('@/services/auth-service');
   const result = await authService.refreshToken(refreshToken);
-  const { access_token, refresh_token: newRefreshToken } = (result as any).data ?? result;
+  const { access_token, refresh_token: newRefreshToken } = result.data;
 
   const { login, user } = useAuthStore.getState();
   if (user) {

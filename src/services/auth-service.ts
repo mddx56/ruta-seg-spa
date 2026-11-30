@@ -42,6 +42,15 @@ export const authService = {
     return response.data;
   },
 
+  async getSessions(): Promise<{ data: { active_sessions: number; last_login_at: string | null } }> {
+    const response = await api.get('/auth/sessions');
+    return response.data;
+  },
+
+  async logoutOtherSessions(refreshToken: string): Promise<void> {
+    await api.delete('/auth/sessions/others', { data: { refresh_token: refreshToken } });
+  },
+
   /**
    * Refresh auth token
    */

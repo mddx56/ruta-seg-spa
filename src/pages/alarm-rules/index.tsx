@@ -3,11 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { Button } from "@/components/ui/button";
 import { getAlarmRules, createAlarmRule } from "@/services/alarm-rule-service";
 import { AlarmRuleFormValues } from "@/types/alarm-rules";
@@ -15,6 +11,7 @@ import { DataTable } from "./components/data-table";
 import { columns } from "./components/columns";
 import { AlarmRuleModal } from "./components/alarm-rule-modal";
 import { toast } from "react-hot-toast";
+import { AppHeader } from "@/components/app-header";
 
 export default function AlarmRulesPage() {
   const [open, setOpen] = useState(false);
@@ -39,13 +36,7 @@ export default function AlarmRulesPage() {
 
   return (
     <Layout>
-      <LayoutHeader>
-        <TopNav links={topNav} />
-        <div className="ml-auto flex items-center space-x-4">
-          <ThemeSwitch />
-          <UserNav />
-        </div>
-      </LayoutHeader>
+      <AppHeader />
 
       <LayoutBody className="space-y-4">
         <motion.div

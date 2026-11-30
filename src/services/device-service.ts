@@ -1,9 +1,12 @@
 import api from './api';
+import type { Pagination } from '@/types/pagination';
+import type { ApiMessage } from '@/types/response';
 import { DeviceFormValues, DeviceListResponse, DeviceFullResponse, Device, BulkDeviceItem, DeviceExportResponse, BulkOperationResponse } from '@/types/schemas';
 
 export interface DeviceDto {
     imei: string;
     model: string;
+    vehicle_model?: string;
     sim_phone_number?: string;
     placa?: string;
     make?: string;
@@ -139,17 +142,11 @@ export const deviceService = {
      * Update a device
      */
     async updateDevice(imei: string, data: Partial<DeviceFormValues>): Promise<Device> {
-        const payload: any = {
-            ...data,
-            imei: imei
-        }
-
-        // Convert empty strings to null
-        Object.keys(payload).forEach(key => {
-            if (payload[key] === "") {
-                payload[key] = null;
-            }
-        });
+        const withImei = { ...data, imei };
+        // La API espera null, no cadenas vacías.
+        const payload = Object.fromEntries(
+            Object.entries(withImei).map(([key, value]) => [key, value === "" ? null : value])
+        );
 
         const response = await api.put<Device>('devices', payload);
         return response.data;
@@ -158,8 +155,8 @@ export const deviceService = {
     /**
      * Delete a device
      */
-    async deleteDevice(imei: string): Promise<any> {
-        const response = await api.patch(`devices/${imei}/status`);
+    async deleteDevice(imei: string): Promise<ApiMessage> {
+        const response = await api.patch<ApiMessage>(`devices/${imei}/status`);
         return response.data;
     },
     async getUserDevices(userId: string): Promise<UserDevicesResponse['data']> {
@@ -180,7 +177,7 @@ export const deviceService = {
         sort?: string;
         order?: 'asc' | 'desc';
         status?: boolean;
-    }): Promise<any> { // Typing response properly would be better, but 'any' allows flexibility if schema differs slightly. 
+    }): Promise<DeviceListResponse & { pagination: Pagination }> {
         // Cuando se usa search, ignoramos la paginación para obtener todos los resultados
         const queryParams = { ...params };
         if (queryParams.search) {
@@ -188,7 +185,8 @@ export const deviceService = {
             delete queryParams.limit;
         }
 
-        const response = await api.get('devices/list', { params: queryParams });
+        const { limit, ...rest } = queryParams;
+        const response = await api.get<DeviceListResponse & { pagination: Pagination }>('devices/list', { params: { ...rest, per_page: limit } });
         return response.data;
     },
 

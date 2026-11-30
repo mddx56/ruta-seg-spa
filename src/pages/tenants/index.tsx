@@ -4,11 +4,7 @@ import { motion } from "motion/react";
 import { LogIn, LogOut, Pencil, Plus } from "lucide-react";
 import { toast } from "react-hot-toast";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -29,6 +25,7 @@ import {
 import { getTenantOverride, setTenantOverride } from "@/lib/tenant";
 import { isGoogleLoginEnabled, isPlateRequired, Tenant, TenantPayload } from "@/types/tenants";
 import { TenantModal } from "./components/tenant-modal";
+import { AppHeader } from "@/components/app-header";
 
 const TENANTS_QUERY_KEY = ["tenants"];
 
@@ -80,13 +77,7 @@ export default function TenantsPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

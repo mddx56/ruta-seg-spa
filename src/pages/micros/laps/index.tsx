@@ -2,11 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import {
     Select,
     SelectContent,
@@ -20,6 +16,7 @@ import { getRoutes } from "@/services/micro-route-service";
 import { getVehiclesSimple } from "@/services/vehicle-service";
 import { DataTable } from "./components/data-table";
 import { columns } from "./components/columns";
+import { AppHeader } from "@/components/app-header";
 
 const ALL = "__all__";
 
@@ -66,13 +63,7 @@ export default function MicroLapsPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

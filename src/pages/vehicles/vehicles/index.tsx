@@ -1,189 +1,208 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { useMemo, useState } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Car, Plus } from "lucide-react";
 import { toast } from "react-hot-toast";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
-import { Button } from "@/components/ui/button";
-import {
-    getVehicles,
-    createVehicle,
-    updateVehicle,
-    deleteVehicle,
-} from "@/services/vehicle-service";
-import { Vehicle, VehicleFormValues } from "@/types/vehicles";
-import { DataTable } from "./components/data-table";
-import { columns } from "./components/columns";
-import { VehicleModal } from "./components/vehicle-modal";
 import { AlertModal } from "@/components/custom/alert-modal";
+import { EmptyState } from "@/components/data-view/empty-state";
+import { useViewMode } from "@/components/data-view/use-view-mode";
+import { DataPage } from "@/components/data-view/data-page";
+import { Button } from "@/components/ui/button";
+import { useLiveDevices } from "@/hooks/use-live-devices";
+import { getErrorMessage } from "@/lib/api-error";
+import { getColors } from "@/services/catalog-service";
+import { getMakes } from "@/services/make-service";
+import { createVehicle, deleteVehicle, getVehicleById, getVehicles, updateVehicle } from "@/services/vehicle-service";
+import { getVehicleTypes } from "@/services/vehicletype-service";
+import type { Vehicle, VehicleFormValues } from "@/types/vehicles";
+import { VehicleDetailSheet } from "./components/vehicle-detail-sheet";
+import { VehicleModal } from "./components/vehicle-modal";
 import { VehicleQrModal } from "./components/vehicle-qr-modal";
+import { VehicleCollection } from "./components/vehicle-collection";
+import { VehicleToolbar } from "./components/vehicle-toolbar";
+import { PAGE_SIZES, useVehicleFilters } from "./lib/use-vehicle-filters";
+
+const LIST_INCLUDES = "User,Model,Model.Make,Model.VehicleType,Model.Subtype,Installations";
 
 export default function VehiclesPage() {
-    const [open, setOpen] = useState(false);
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
-    const [qrOpen, setQrOpen] = useState(false);
-
-
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const { id: detailId } = useParams<{ id: string }>();
+    const [filters, setFilters] = useVehicleFilters();
+    const [mode, setMode] = useViewMode("vehicles", "lista");
 
-    const { data, isLoading } = useQuery({
-        queryKey: ["vehicles"],
-        queryFn: () => getVehicles({
-            page: 1,
-            limit: 1000,
-            includes: 'User,Model,Model.Make,Installations,Installations.Device,Installations.Device.GroupDevices,Installations.Device.GroupDevices.Group',
-            order: 'desc',
-            sort: 'created_at'
-        }),
+    const [formOpen, setFormOpen] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
+    const [qrOpen, setQrOpen] = useState(false);
+    const [selected, setSelected] = useState<Vehicle | null>(null);
+
+    const { data: list, isLoading, isFetching, refetch } = useQuery({
+        queryKey: ["vehicles", "list", filters],
+        queryFn: () =>
+            getVehicles({
+                page: filters.page,
+                perPage: filters.size,
+                search: filters.q,
+                order: "desc",
+                sort: "created_at",
+                includes: LIST_INCLUDES,
+                vehicleTypeId: filters.type ?? undefined,
+                makeId: filters.make ?? undefined,
+                hasGps: filters.gps ? filters.gps === "con" : undefined,
+            }),
+        placeholderData: keepPreviousData,
     });
 
-    const createMutation = useMutation({
-        mutationFn: (data: VehicleFormValues) => createVehicle(data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicles"] });
-            setOpen(false);
-            toast.success("Vehículo creado correctamente.");
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.error || error?.response?.data?.message || "Algo salió mal.");
-        },
+    const { data: detail, isLoading: detailLoading } = useQuery({
+        queryKey: ["vehicles", "detail", detailId],
+        queryFn: () => getVehicleById(detailId as string),
+        enabled: !!detailId,
     });
 
-    const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: VehicleFormValues }) =>
-            updateVehicle(id, data),
+    const { data: typesData } = useQuery({ queryKey: ["vehicleTypes"], queryFn: getVehicleTypes });
+    const { data: makesData } = useQuery({ queryKey: ["makes"], queryFn: getMakes });
+    const { data: colorsData } = useQuery({ queryKey: ["colors"], queryFn: getColors });
+    const live = useLiveDevices();
+
+    const hexByName = useMemo(
+        () => new Map((colorsData?.data ?? []).map((color) => [color.name, color.hex])),
+        [colorsData],
+    );
+
+    const refresh = () => queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+
+    const saveMutation = useMutation({
+        mutationFn: (values: VehicleFormValues) => (selected ? updateVehicle(selected.id, values) : createVehicle(values)),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicles"] });
-            setOpen(false);
-            setSelectedVehicle(null);
-            toast.success("Vehículo actualizado correctamente.");
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.error || error?.response?.data?.message || "Algo salió mal.");
+            toast.success(selected ? "Vehículo actualizado." : "Vehículo creado.");
+            refresh();
+            closeForm();
         },
     });
 
     const deleteMutation = useMutation({
         mutationFn: (id: string) => deleteVehicle(id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+            toast.success("Vehículo dado de baja.");
+            refresh();
             setDeleteOpen(false);
-            setSelectedVehicle(null);
-            toast.success("Vehículo eliminado correctamente.");
+            setSelected(null);
+            if (detailId) closeDetail();
         },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.error || error?.response?.data?.message || "Algo salió mal.");
-        },
+        onError: (error) => toast.error(getErrorMessage(error)),
     });
 
-    const onEdit = (vehicle: Vehicle) => {
-        setSelectedVehicle(vehicle);
-        setOpen(true);
+    const closeForm = () => {
+        setFormOpen(false);
+        setSelected(null);
     };
 
-    const onDelete = (vehicle: Vehicle) => {
-        setSelectedVehicle(vehicle);
+    const detailPath = (id?: string) => ({ pathname: id ? `/vehicles/${id}` : "/vehicles", search: location.search });
+    const openDetail = (vehicle: Vehicle) => navigate(detailPath(vehicle.id));
+    const closeDetail = () => navigate(detailPath());
+
+    const edit = (vehicle: Vehicle) => {
+        if (detailId) closeDetail();
+        setSelected(vehicle);
+        setFormOpen(true);
+    };
+    const remove = (vehicle: Vehicle) => {
+        setSelected(vehicle);
         setDeleteOpen(true);
     };
-
-    const onShowQr = (vehicle: Vehicle) => {
-        setSelectedVehicle(vehicle);
+    const showQr = (vehicle: Vehicle) => {
+        setSelected(vehicle);
         setQrOpen(true);
     };
 
-    const onSubmit = (data: VehicleFormValues) => {
-        if (selectedVehicle) {
-            updateMutation.mutate({ id: selectedVehicle.id, data });
-        } else {
-            createMutation.mutate(data);
-        }
-    };
+    const hasFilters = !!(filters.q || filters.gps || filters.type || filters.make);
+    const clearFilters = () => setFilters({ q: null, gps: null, type: null, make: null, page: 1 });
 
-    const onDeleteConfirm = () => {
-        if (selectedVehicle) {
-            deleteMutation.mutate(selectedVehicle.id);
-        }
-    };
+    const detailVehicle = detail?.data;
+    const detailLive = live.get(detailVehicle?.active_installation?.device_imei ?? "");
 
     return (
-        <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+        <DataPage title="Vehículos" description="Vehículos registrados, sus dueños y su GPS.">
+                <VehicleToolbar
+                    filters={filters}
+                    onChange={(changes) => setFilters(changes as Parameters<typeof setFilters>[0])}
+                    types={typesData?.data ?? []}
+                    makes={makesData?.data ?? []}
+                    total={list?.pagination.total}
+                    mode={mode}
+                    onModeChange={setMode}
+                    onAdd={() => { setSelected(null); setFormOpen(true); }}
+                    onRefresh={() => refetch()}
+                    isRefreshing={isFetching}
+                />
 
-            <LayoutBody className="space-y-4">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="flex items-center justify-between space-y-2"
-                >
-                    <h2 className="text-3xl font-bold tracking-tight">Vehículos</h2>
-                    <div className="flex items-center space-x-2">
-                        <Button onClick={() => { setSelectedVehicle(null); setOpen(true); }}>
-                            <Plus className="mr-2 h-4 w-4" /> Agregar
-                        </Button>
-                    </div>
-                </motion.div>
-
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2, duration: 0.5 }}
-                    className="h-full flex-1 flex-col space-y-8 md:flex"
-                >
-                    {isLoading ? (
-                        <div className="flex items-center justify-center h-64">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                        </div>
-                    ) : (
-                        <DataTable
-                            columns={columns(onEdit, onDelete, onShowQr)}
-                            data={data?.data || []}
+                <VehicleCollection
+                    vehicles={list?.data}
+                    mode={mode}
+                    isLoading={isLoading}
+                    isFetching={isFetching}
+                    live={live}
+                    hexByName={hexByName}
+                    showOwner
+                    actions={{ onView: openDetail, onEdit: edit, onQr: showQr, onDelete: remove }}
+                    onOpen={openDetail}
+                    empty={
+                        <EmptyState
+                            icon={Car}
+                            title={hasFilters ? "Ningún vehículo coincide" : "Todavía no hay vehículos"}
+                            description={hasFilters ? "Prueba con otra búsqueda o quita los filtros." : "Agrega el primero para empezar."}
+                            action={
+                                hasFilters ? (
+                                    <Button variant="outline" onClick={clearFilters}>Limpiar filtros</Button>
+                                ) : (
+                                    <Button onClick={() => { setSelected(null); setFormOpen(true); }}>
+                                        <Plus className="mr-2 h-4 w-4" /> Agregar vehículo
+                                    </Button>
+                                )
+                            }
                         />
-                    )}
-                </motion.div>
+                    }
+                    pagination={{
+                        data: list?.pagination,
+                        sizes: PAGE_SIZES,
+                        onPageChange: (page) => setFilters({ page }),
+                        onSizeChange: (size) => setFilters({ size, page: 1 }),
+                    }}
+                />
+
+                <VehicleDetailSheet
+                    open={!!detailId}
+                    vehicle={detailVehicle}
+                    isLoading={detailLoading}
+                    live={detailLive}
+                    hexByName={hexByName}
+                    onClose={closeDetail}
+                    onEdit={edit}
+                    onQr={showQr}
+                    onDelete={remove}
+                />
 
                 <VehicleModal
-                    isOpen={open}
-                    onClose={() => {
-                        setOpen(false);
-                        setSelectedVehicle(null);
-                    }}
-                    onConfirm={onSubmit}
-                    loading={createMutation.isPending || updateMutation.isPending}
-                    initialData={selectedVehicle}
+                    isOpen={formOpen}
+                    onClose={closeForm}
+                    onConfirm={(values) => saveMutation.mutateAsync(values)}
+                    loading={saveMutation.isPending}
+                    initialData={selected}
                 />
+
+                <VehicleQrModal isOpen={qrOpen} onClose={() => { setQrOpen(false); setSelected(null); }} vehicle={selected} />
 
                 <AlertModal
                     isOpen={deleteOpen}
-                    onClose={() => {
-                        setDeleteOpen(false);
-                        setSelectedVehicle(null);
-                    }}
-                    onConfirm={onDeleteConfirm}
+                    onClose={() => { setDeleteOpen(false); setSelected(null); }}
+                    onConfirm={() => selected && deleteMutation.mutate(selected.id)}
                     loading={deleteMutation.isPending}
+                    title="¿Dar de baja este vehículo?"
+                    description="Dejará de aparecer en las listas."
+                    confirmLabel="Dar de baja"
                 />
-
-                <VehicleQrModal
-                    isOpen={qrOpen}
-                    onClose={() => {
-                        setQrOpen(false);
-                        setSelectedVehicle(null);
-                    }}
-                    vehicle={selectedVehicle}
-                />
-            </LayoutBody>
-        </Layout>
+        </DataPage>
     );
 }

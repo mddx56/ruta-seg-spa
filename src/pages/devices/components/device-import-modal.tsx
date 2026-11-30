@@ -1,12 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { Button } from '@/components/custom/button'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
+import { FormDialog } from '@/components/custom/form-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
@@ -18,10 +12,9 @@ import {
     TableRow,
 } from '@/components/ui/table'
 
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { deviceService } from '@/services/device-service'
 import { toast } from 'react-hot-toast'
-import { motion, AnimatePresence } from 'motion/react'
+import { getErrorMessage } from '@/lib/api-error'
 import {
     Upload,
     FileSpreadsheet,
@@ -109,7 +102,7 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                 const workbook = XLSX.read(data, { type: 'array' })
                 const sheetName = workbook.SheetNames[0]
                 const worksheet = workbook.Sheets[sheetName]
-                const jsonData = XLSX.utils.sheet_to_json<any>(worksheet, { defval: '' })
+                const jsonData = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, { defval: '' })
 
                 if (jsonData.length === 0) {
                     toast.error('El archivo está vacío')
@@ -117,8 +110,8 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                 }
 
                 // Normalize column names (case-insensitive)
-                const items: BulkDeviceItem[] = jsonData.map((row: any) => {
-                    const normalizedRow: any = {}
+                const items: BulkDeviceItem[] = jsonData.map((row) => {
+                    const normalizedRow: Record<string, string> = {}
                     Object.keys(row).forEach((key) => {
                         normalizedRow[key.toLowerCase().trim()] = String(row[key]).trim()
                     })
@@ -257,8 +250,8 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                 if (!dataToValidate) toast(`${successCount} de ${totalItemsProcessed} listos. Revisar errores.`, { icon: '⚠️' })
                 return false
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Error al validar los dispositivos')
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Error al validar los dispositivos'))
             return false
         } finally {
             setValidating(false)
@@ -318,8 +311,8 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
             } else {
                 toast.error(`${data.total_failed} dispositivos no pudieron ser importados`)
             }
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || 'Error al importar los dispositivos')
+        } catch (error) {
+            toast.error(getErrorMessage(error, 'Error al importar los dispositivos'))
         } finally {
             setImporting(false)
         }
@@ -345,55 +338,68 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
         onSuccess()
     }
 
-    const stepVariants = {
-        enter: { opacity: 0, x: 30 },
-        center: { opacity: 1, x: 0 },
-        exit: { opacity: 0, x: -30 },
-    }
+    const footer =
+        step === 1 ? (
+            <>
+                <Button variant="outline" onClick={handleClose}>
+                    Cancelar
+                </Button>
+                <Button onClick={handleContinue} disabled={validating || parsedData.length === 0}>
+                    {validating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Continuar
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+            </>
+        ) : step === 2 ? (
+            <>
+                <Button variant="outline" onClick={() => setStep(1)}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Volver
+                </Button>
+                <Button onClick={handleImport} disabled={importing}>
+                    {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Confirmar Importación
+                </Button>
+            </>
+        ) : (
+            <>
+                <Button variant="outline" onClick={handleExportResults}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Exportar resultados
+                </Button>
+                <Button onClick={handleFinish}>Cerrar</Button>
+            </>
+        )
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <DialogContent className="max-w-[95vw] lg:max-w-[1200px] h-[95vh] flex flex-col p-4 sm:p-6 overflow-hidden">
-                <DialogHeader className="flex-shrink-0">
-                    <DialogTitle className="flex items-center gap-3">
-                        <FileSpreadsheet className="h-5 w-5 text-primary" />
-                        Importación Masiva de Dispositivos
-                    </DialogTitle>
-                    <DialogDescription>
-                        {step === 1 && 'Paso 1 de 3 — Cargue su archivo y valide los datos'}
-                        {step === 2 && 'Paso 2 de 3 — Confirme los dispositivos a importar'}
-                        {step === 3 && 'Paso 3 de 3 — Resultados de la importación'}
-                    </DialogDescription>
-                </DialogHeader>
-
-                {/* Progress indicator */}
-                <div className="flex items-center gap-2 px-1">
+        <FormDialog
+            title="Importación Masiva de Dispositivos"
+            description={
+                step === 1
+                    ? 'Paso 1 de 3 — Cargue su archivo y valide los datos'
+                    : step === 2
+                      ? 'Paso 2 de 3 — Confirme los dispositivos a importar'
+                      : 'Paso 3 de 3 — Resultados de la importación'
+            }
+            isOpen={isOpen}
+            onClose={handleClose}
+            size="xl"
+            footer={footer}
+        >
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2">
                     {[1, 2, 3].map((s) => (
-                        <div key={s} className="flex items-center flex-1">
-                            <div
-                                className={`h-2 flex-1 rounded-full transition-all duration-500 ${
-                                    s <= step
-                                        ? 'bg-gradient-to-r from-primary to-primary/80'
-                                        : 'bg-muted'
-                                }`}
-                            />
-                        </div>
+                        <div
+                            key={s}
+                            className={`h-2 flex-1 rounded-full transition-all duration-500 ${
+                                s <= step ? 'bg-gradient-to-r from-primary to-primary/80' : 'bg-muted'
+                            }`}
+                        />
                     ))}
                 </div>
 
-                <AnimatePresence mode="wait">
-                    {/* ─── STEP 1: Upload & Validate ─── */}
-                    {step === 1 && (
-                        <motion.div
-                            key="step1"
-                            variants={stepVariants}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{ duration: 0.25 }}
-                            className="flex flex-col gap-4 flex-1 min-h-0"
-                        >
-                            {/* Drop zone */}
+{step === 1 && (
+                        <div className="flex flex-col gap-4">
                             {parsedData.length === 0 ? (
                                 <div
                                     onDrop={handleDrop}
@@ -428,7 +434,6 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                 </div>
                             ) : (
                                 <>
-                                    {/* File info bar */}
                                     <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2.5">
                                         <div className="flex items-center gap-2.5">
                                             <FileSpreadsheet className="h-4 w-4 text-green-600" />
@@ -452,14 +457,8 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                             Cambiar
                                         </Button>
                                     </div>
-
-                                    {/* Validation summary */}
                                     {validated && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="flex gap-3"
-                                        >
+                                        <div className="flex gap-3">
                                             <div className="flex-1 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/30 px-4 py-2.5">
                                                 <div className="flex items-center gap-2">
                                                     <CheckCircle2 className="h-4 w-4 text-green-600" />
@@ -478,27 +477,19 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                                     </div>
                                                 </div>
                                             )}
-                                        </motion.div>
+                                        </div>
                                     )}
-
-                                    {/* Warning if there are errors */}
                                     {validated && totalFailed > 0 && (
-                                        <motion.div
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-4 py-3"
-                                        >
+                                        <div className="flex items-start gap-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-4 py-3">
                                             <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
                                             <p className="text-xs text-amber-700 dark:text-amber-400">
                                                 Los dispositivos con errores <strong>NO serán importados</strong>.
                                                 Solo se importarán los <strong>{totalSuccess}</strong> válidos.
                                             </p>
-                                        </motion.div>
+                                        </div>
                                     )}
 
-                                    {/* Preview table */}
-                                    {/* Preview table */}
-                                    <div className="flex-1 overflow-auto bg-background rounded-md border min-h-0 relative">
+                                    <div className="rounded-md border bg-background">
                                         <Table className="relative w-full">
                                             <TableHeader className="sticky top-0 z-20 bg-muted/95 backdrop-blur shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
                                                 <TableRow>
@@ -599,35 +590,11 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                     </div>
                                 </>
                             )}
-
-                            {/* Actions */}
-                            <div className="flex justify-between items-center pt-2 mt-auto flex-shrink-0">
-                                <Button variant="outline" onClick={handleClose}>
-                                    Cancelar
-                                </Button>
-                                <div className="flex gap-2">
-                                    <Button onClick={handleContinue} disabled={validating || parsedData.length === 0}>
-                                        {validating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Continuar
-                                        <ArrowRight className="ml-2 h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                        </motion.div>
+</div>
                     )}
 
-                    {/* ─── STEP 2: Confirm ─── */}
                     {step === 2 && (
-                        <motion.div
-                            key="step2"
-                            variants={stepVariants}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{ duration: 0.25 }}
-                            className="flex flex-col gap-4 flex-1 min-h-0"
-                        >
-                            {/* Summary cards */}
+                        <div className="flex flex-col gap-4">
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="rounded-xl border bg-gradient-to-br from-green-50 to-emerald-50/50 dark:from-green-950/20 dark:to-emerald-950/10 px-5 py-4">
                                     <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
@@ -648,9 +615,7 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                     </div>
                                 )}
                             </div>
-
-                            {/* Valid devices table */}
-                            <ScrollArea className="flex-1 max-h-[300px] rounded-md border">
+                            <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -683,63 +648,31 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </ScrollArea>
-
-                            {/* Actions */}
-                            <div className="flex justify-between items-center pt-2">
-                                <Button variant="outline" onClick={() => setStep(1)}>
-                                    <ArrowLeft className="mr-2 h-4 w-4" />
-                                    Volver
-                                </Button>
-                                <Button onClick={handleImport} disabled={importing}>
-                                    {importing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Confirmar Importación
-                                </Button>
                             </div>
-                        </motion.div>
+</div>
                     )}
 
-                    {/* ─── STEP 3: Results ─── */}
                     {step === 3 && (
-                        <motion.div
-                            key="step3"
-                            variants={stepVariants}
-                            initial="enter"
-                            animate="center"
-                            exit="exit"
-                            transition={{ duration: 0.25 }}
-                            className="flex flex-col gap-4 flex-1 min-h-0"
-                        >
-                            {/* Result summary badges */}
+                        <div className="flex flex-col gap-4">
                             <div className="flex gap-3 flex-wrap">
                                 {totalSuccess > 0 && (
-                                    <motion.div
-                                        initial={{ scale: 0.8, opacity: 0 }}
-                                        animate={{ scale: 1, opacity: 1 }}
-                                        transition={{ delay: 0.1 }}
-                                    >
+                                    <div>
                                         <Badge className="px-4 py-2 text-sm bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300 border-green-200 dark:border-green-800 hover:bg-green-100">
                                             <CheckCircle2 className="mr-2 h-4 w-4" />
                                             {totalSuccess} dispositivos importados exitosamente
                                         </Badge>
-                                    </motion.div>
+                                    </div>
                                 )}
                                 {totalFailed > 0 && (
-                                    <motion.div
-                                        initial={{ scale: 0.8, opacity: 0 }}
-                                        animate={{ scale: 1, opacity: 1 }}
-                                        transition={{ delay: 0.2 }}
-                                    >
+                                    <div>
                                         <Badge className="px-4 py-2 text-sm bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 border-red-200 dark:border-red-800 hover:bg-red-100">
                                             <XCircle className="mr-2 h-4 w-4" />
                                             {totalFailed} dispositivos no pudieron ser importados
                                         </Badge>
-                                    </motion.div>
+                                    </div>
                                 )}
                             </div>
-
-                            {/* Results table */}
-                            <ScrollArea className="flex-1 max-h-[300px] rounded-md border">
+                            <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
@@ -797,22 +730,10 @@ export function DeviceImportModal({ isOpen, onClose, onSuccess }: DeviceImportMo
                                         ))}
                                     </TableBody>
                                 </Table>
-                            </ScrollArea>
-
-                            {/* Actions */}
-                            <div className="flex justify-between items-center pt-2">
-                                <Button variant="outline" onClick={handleExportResults}>
-                                    <Download className="mr-2 h-4 w-4" />
-                                    Exportar resultados
-                                </Button>
-                                <Button onClick={handleFinish}>
-                                    Cerrar
-                                </Button>
                             </div>
-                        </motion.div>
+</div>
                     )}
-                </AnimatePresence>
-            </DialogContent>
-        </Dialog>
+            </div>
+        </FormDialog>
     )
 }

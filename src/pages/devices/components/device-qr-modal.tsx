@@ -3,8 +3,9 @@ import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 
 import { Device } from "@/types/schemas";
-import { Modal } from "@/components/custom/modal";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Button } from "@/components/ui/button";
+import { useTenantBrand } from "@/hooks/use-tenant-branding";
 
 interface DeviceQrModalProps {
     isOpen: boolean;
@@ -20,6 +21,7 @@ export const DeviceQrModal: React.FC<DeviceQrModalProps> = ({
     const [qrDataUrl, setQrDataUrl] = useState<string>("");
     const [loading, setLoading] = useState(false);
     const imei = device?.imei || "";
+    const { logo } = useTenantBrand();
     const qrCodeValue = imei ? `D-${imei}` : "";
 
     useEffect(() => {
@@ -55,7 +57,7 @@ export const DeviceQrModal: React.FC<DeviceQrModalProps> = ({
                 ctx.drawImage(imgQR, 0, 0, qrSize, qrSize);
 
                 const imgLogo = new Image();
-                imgLogo.src = "/logort.png";
+                imgLogo.src = logo;
                 await new Promise((resolve, reject) => {
                     imgLogo.onload = resolve;
                     imgLogo.onerror = reject;
@@ -147,12 +149,24 @@ export const DeviceQrModal: React.FC<DeviceQrModalProps> = ({
     };
 
     return (
-        <Modal
+        <FormDialog
             title="Código QR del Dispositivo"
             description="QR generado con el IMEI del dispositivo."
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-md"
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Cerrar
+                    </Button>
+                    <Button onClick={handleDownloadPng} disabled={!imei || !qrDataUrl}>
+                        Descargar PNG
+                    </Button>
+                    <Button onClick={handleDownloadPdf} disabled={!imei || !qrDataUrl}>
+                        Descargar PDF
+                    </Button>
+                </>
+            }
         >
             <div className="space-y-4">
                 {!imei && (
@@ -179,20 +193,7 @@ export const DeviceQrModal: React.FC<DeviceQrModalProps> = ({
                         </div>
                     )}
                 </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" onClick={onClose}>
-                        Cerrar
-                    </Button>
-                    <Button onClick={handleDownloadPng} disabled={!imei || !qrDataUrl}>
-                        Descargar PNG
-                    </Button>
-                    <Button onClick={handleDownloadPdf} disabled={!imei || !qrDataUrl}>
-                        Descargar PDF
-                    </Button>
-                </div>
             </div>
-        </Modal>
+        </FormDialog>
     );
 };
-

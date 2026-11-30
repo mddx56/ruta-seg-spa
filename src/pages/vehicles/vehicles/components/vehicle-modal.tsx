@@ -1,47 +1,51 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover";
+import { toast } from "react-hot-toast";
 
-import { buildVehicleSchema, VehicleFormValues } from "@/types/vehicles";
+import { FormDialog } from "@/components/custom/form-dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { SearchableSelect } from "@/components/common/searchable-select";
+import { VehiclePhotos } from "@/components/photos/vehicle-photos";
 import { usePublicTenant } from "@/hooks/use-public-tenant";
-import { isPlateRequired } from "@/types/tenants";
-import { getModels } from "@/services/model-service";
+import { applyFieldError, getErrorMessage } from "@/lib/api-error";
 import { userService } from "@/services/user-service";
-import vehicleColors from "@/data/vehicle-colors.json";
+import { isChassisRequired, isPlateRequired } from "@/types/tenants";
+import { buildVehicleSchema, type VehicleFormValues } from "@/types/vehicles";
+import { VehicleCatalogFields } from "./vehicle-catalog-fields";
+import { VehicleHistory } from "./vehicle-history";
 
 interface VehicleModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onConfirm: (data: VehicleFormValues) => void;
+    onConfirm: (data: VehicleFormValues) => Promise<unknown> | void;
     loading: boolean;
     initialData?: any;
+    // Cuando existe, el que edita es el dueño: no elige usuario y no cambia placa ni chasis ya registrados.
+    selfUserId?: string;
 }
+
+const currentYear = () => new Date().getFullYear();
+
+function toFormValues(vehicle: any, selfUserId?: string): VehicleFormValues {
+    return {
+        placa: vehicle?.placa ?? "",
+        description: vehicle?.description ?? "",
+        chasis: vehicle?.chasis ?? "",
+        color: vehicle?.color ?? "",
+        year: vehicle?.year ?? currentYear(),
+        km_liter: vehicle?.km_liter ?? undefined,
+        user_id: vehicle?.user?.id ?? selfUserId ?? "",
+        model_id: vehicle?.model?.id ?? "",
+    };
+}
+
+const SERVER_FIELDS = [
+    { name: "placa" as const, pattern: /placa/i },
+    { name: "chasis" as const, pattern: /chasis|chassis/i },
+];
 
 export const VehicleModal: React.FC<VehicleModalProps> = ({
     isOpen,
@@ -49,123 +53,84 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
     onConfirm,
     loading,
     initialData,
+    selfUserId,
 }) => {
-    const [isMounted, setIsMounted] = useState(false);
-
-    // Estados para el Buscador de Usuario
-    const [openUser, setOpenUser] = useState(false);
-    const [searchUser, setSearchUser] = useState("");
-
-    const { data: modelsData } = useQuery({
-        queryKey: ["models"],
-        queryFn: getModels,
-    });
-
     const { data: usersData } = useQuery({
-        queryKey: ["users", "simple", "vehicle-modal"],
+        queryKey: ["users", "simple"],
         queryFn: () => userService.getSimpleUsers(),
-        enabled: isOpen,
-        staleTime: 5 * 60 * 1000,
-        refetchOnWindowFocus: false,
+        enabled: isOpen && !selfUserId,
     });
 
     const { data: publicTenant } = usePublicTenant();
     const plateRequired = isPlateRequired(publicTenant?.settings);
-    const schema = useMemo(() => buildVehicleSchema(plateRequired), [plateRequired]);
+    const chassisRequired = isChassisRequired(publicTenant?.settings);
+    const schema = useMemo(
+        () => buildVehicleSchema({ plateRequired, chassisRequired }),
+        [plateRequired, chassisRequired],
+    );
 
     const form = useForm<VehicleFormValues>({
-        resolver: zodResolver(schema) as any,
-        defaultValues: initialData ? {
-            placa: initialData.placa,
-            description: initialData.description || "",
-            chasis: initialData.chasis || "",
-            color: initialData.color || "",
-            year: initialData.year,
-            km_liter: initialData.km_liter ?? 0,
-            user_id: initialData.user.id,
-            model_id: initialData.model.id,
-        } : {
-            placa: "",
-            description: "",
-            chasis: "",
-            color: "",
-            year: 2024,
-            km_liter: 0,
-            user_id: "",
-            model_id: "",
-        },
+        resolver: zodResolver(schema),
+        defaultValues: toFormValues(initialData, selfUserId),
     });
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
+        form.reset(toFormValues(initialData, selfUserId));
+    }, [initialData, selfUserId, isOpen, form]);
 
-    useEffect(() => {
-        if (initialData) {
-            form.reset({
-                placa: initialData.placa,
-                description: initialData.description || "",
-                chasis: initialData.chasis || "",
-                color: initialData.color || "",
-                year: initialData.year,
-                km_liter: initialData.km_liter ?? 0,
-                user_id: initialData.user.id,
-                model_id: initialData.model.id,
-            });
-        } else {
-            form.reset({
-                placa: "",
-                description: "",
-                chasis: "",
-                color: "",
-                year: 2024,
-                km_liter: 0,
-                user_id: "",
-                model_id: "",
-            });
+    const userOptions = useMemo(
+        () =>
+            (usersData?.data ?? []).map((user) => ({
+                value: user.id,
+                label: user.name,
+                description: user.username,
+            })),
+        [usersData],
+    );
+
+    const lockPlate = !!selfUserId && !!initialData?.placa;
+    const lockChassis = !!selfUserId && !!initialData?.chasis;
+
+    const submit = form.handleSubmit(async (values) => {
+        try {
+            await onConfirm(values);
+        } catch (error) {
+            if (!applyFieldError(form.setError, error, SERVER_FIELDS)) {
+                toast.error(getErrorMessage(error));
+            }
         }
-
-        if (!isOpen) {
-            setOpenUser(false);
-            setSearchUser("");
-        }
-    }, [initialData, form, isOpen]);
-
-    const filteredUsers = useMemo(() => {
-        const list = usersData?.data || [];
-        if (!searchUser) return list;
-        const lowerSearch = searchUser.toLowerCase();
-        return list.filter((user) =>
-            user.name.toLowerCase().includes(lowerSearch) ||
-            user.username?.toLowerCase().includes(lowerSearch)
-        );
-    }, [usersData, searchUser]);
-
-    if (!isMounted) {
-        return null;
-    }
+    });
 
     return (
-        <Modal
+        <FormDialog
             title={initialData ? "Editar Vehículo" : "Crear Vehículo"}
             description={initialData ? "Editar detalles." : "Agregar nuevo vehículo."}
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-4xl"
+            size="lg"
+            formId="vehicle-form"
+            loading={loading}
+            submitLabel={initialData ? "Guardar Cambios" : "Crear"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
-
-                    {/* FILA 1: Placa, Año y Color */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <form id="vehicle-form" onSubmit={submit} className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <FormField
                             control={form.control}
                             name="placa"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Placa {!plateRequired && <span className="text-xs font-normal text-muted-foreground">(Opcional)</span>}</FormLabel>
+                                    <FormLabel>
+                                        Placa {!plateRequired && <span className="text-xs font-normal text-muted-foreground">(Opcional)</span>}
+                                    </FormLabel>
                                     <FormControl>
-                                        <Input disabled={loading} placeholder={plateRequired ? "1234ABC" : "Sin placa"} {...field} maxLength={8} />
+                                        <Input
+                                            disabled={loading || lockPlate}
+                                            placeholder={plateRequired ? "1234ABC" : "Sin placa"}
+                                            maxLength={8}
+                                            {...field}
+                                            onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+                                        />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -181,60 +146,34 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                                         <Input
                                             type="number"
                                             disabled={loading}
-                                            placeholder="2024"
-                                            {...field}
-                                            onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                            placeholder={String(currentYear())}
+                                            value={field.value ?? ""}
+                                            onChange={(event) =>
+                                                field.onChange(event.target.value === "" ? undefined : Number(event.target.value))
+                                            }
                                         />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
-                        <FormField
-                            control={form.control}
-                            name="color"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Color</FormLabel>
-                                    <Select
-                                        disabled={loading}
-                                        onValueChange={field.onChange}
-                                        defaultValue={field.value}
-                                    >
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Seleccionar color" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {(vehicleColors as string[]).map((c) => (
-                                                <SelectItem key={c} value={c}>
-                                                    {c}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
                     </div>
 
-                    {/* FILA 2: Chasis */}
                     <FormField
                         control={form.control}
                         name="chasis"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Chasis (VIN)</FormLabel>
+                                <FormLabel>
+                                    Chasis (VIN) {!chassisRequired && <span className="text-xs font-normal text-muted-foreground">(Opcional)</span>}
+                                </FormLabel>
                                 <FormControl>
                                     <Input
-                                        disabled={loading}
+                                        disabled={loading || lockChassis}
                                         placeholder="Ingrese el Chasis o VIN"
-                                        {...field}
                                         maxLength={20}
-                                        onChange={(e) => field.onChange(e.target.value.toUpperCase())}
-                                        value={field.value?.toUpperCase() || ""}
+                                        {...field}
+                                        onChange={(event) => field.onChange(event.target.value.toUpperCase())}
                                     />
                                 </FormControl>
                                 <FormMessage />
@@ -242,7 +181,8 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                         )}
                     />
 
-                    {/* FILA 3: Descripción */}
+                    <VehicleCatalogFields form={form} loading={loading} />
+
                     <FormField
                         control={form.control}
                         name="description"
@@ -250,132 +190,45 @@ export const VehicleModal: React.FC<VehicleModalProps> = ({
                             <FormItem>
                                 <FormLabel>Descripción</FormLabel>
                                 <FormControl>
-                                    <Input disabled={loading} placeholder="Descripción" {...field} maxLength={200} value={field.value || ""} />
+                                    <Input disabled={loading} placeholder="Descripción" maxLength={200} {...field} value={field.value ?? ""} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
                     />
 
-                    {/* FILA 4: Modelo y Usuario (AQUÍ ESTABA EL PROBLEMA) */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <FormField
-                            control={form.control}
-                            name="model_id"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Modelo</FormLabel>
-                                    <Select
-                                        disabled={loading}
-                                        onValueChange={field.onChange}
-                                        defaultValue={field.value}
-                                    >
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Seleccionar modelo" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {modelsData?.data?.map((model) => (
-                                                <SelectItem key={model.id} value={model.id}>
-                                                    {model.name} - {model.make.make_name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-
+                    {!selfUserId && (
                         <FormField
                             control={form.control}
                             name="user_id"
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>Usuario</FormLabel>
-                                    <Popover open={openUser} onOpenChange={setOpenUser} modal={true}>
-                                        <PopoverTrigger asChild>
-                                            <FormControl>
-                                                <Button
-                                                    variant="outline"
-                                                    role="combobox"
-                                                    disabled={loading}
-                                                    className={cn(
-                                                        "w-full justify-between active:scale-100 font-normal",
-                                                        // Forzamos h-10 y px-3 para igualar al SelectTrigger
-                                                        "h-10 px-3",
-                                                        !field.value && "text-muted-foreground"
-                                                    )}
-                                                >
-                                                    <span className="truncate">
-                                                        {field.value
-                                                            ? usersData?.data?.find(u => u.id === field.value)?.name || "Usuario seleccionado"
-                                                            : "Seleccionar usuario"}
-                                                    </span>
-                                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                                </Button>
-                                            </FormControl>
-                                        </PopoverTrigger>
-
-                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 z-[99999]" align="start">
-                                            <div className="p-2 border-b">
-                                                <Input
-                                                    placeholder="Buscar usuario..."
-                                                    className="h-9"
-                                                    value={searchUser}
-                                                    onChange={(e) => setSearchUser(e.target.value)}
-                                                />
-                                            </div>
-                                            <div className="max-h-[200px] overflow-y-auto p-1">
-                                                {filteredUsers.length === 0 && (
-                                                    <div className="py-4 text-center text-sm text-muted-foreground">
-                                                        No encontrado.
-                                                    </div>
-                                                )}
-                                                {filteredUsers.map((user) => (
-                                                    <div
-                                                        key={user.id}
-                                                        onClick={() => {
-                                                            form.setValue("user_id", user.id, { shouldValidate: true });
-                                                            setOpenUser(false);
-                                                        }}
-                                                        className={cn(
-                                                            "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground transition-colors",
-                                                            user.id === field.value && "bg-accent text-accent-foreground font-medium"
-                                                        )}
-                                                    >
-                                                        <Check
-                                                            className={cn(
-                                                                "mr-2 h-4 w-4",
-                                                                user.id === field.value ? "opacity-100" : "opacity-0"
-                                                            )}
-                                                        />
-                                                        <div className="flex flex-col text-left">
-                                                            <span>{user.name}</span>
-                                                            <span className="text-xs text-muted-foreground">{user.username}</span>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </PopoverContent>
-                                    </Popover>
+                                    <SearchableSelect
+                                        options={userOptions}
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        placeholder="Seleccionar usuario"
+                                        searchPlaceholder="Buscar usuario…"
+                                        disabled={loading}
+                                    />
                                     <FormMessage />
                                 </FormItem>
                             )}
                         />
-                    </div>
+                    )}
 
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {initialData ? "Guardar Cambios" : "Crear"}
-                        </Button>
-                    </div>
+                    {initialData?.id ? (
+                        <VehiclePhotos vehicleId={initialData.id} />
+                    ) : (
+                        <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                            Podrás agregar fotos del vehículo después de guardarlo.
+                        </p>
+                    )}
+
+                    {initialData?.id && !selfUserId && <VehicleHistory vehicleId={initialData.id} />}
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

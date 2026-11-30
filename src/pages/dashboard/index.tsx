@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import ThemeSwitch from "@/components/theme-switch";
-import { TopNav } from "@/components/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { UserNav } from "@/components/user-nav";
-import topNav from "@/data/top-nav";
 import {
   Users,
   UserCheck,
@@ -22,6 +18,7 @@ import {
   FolderTree
 } from "lucide-react";
 import { dashboardService } from "@/services/dashboard-service";
+import { AppHeader } from "@/components/app-header";
 
 export default function Dashboard() {
   const { data, isLoading } = useQuery({
@@ -84,13 +81,7 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      <LayoutHeader>
-        <TopNav links={topNav} />
-        <div className="ml-auto flex items-center space-x-4">
-          <ThemeSwitch />
-          <UserNav />
-        </div>
-      </LayoutHeader>
+      <AppHeader />
 
       <LayoutBody className="space-y-4">
         <motion.div

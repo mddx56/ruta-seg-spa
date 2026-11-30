@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import {
     Form,
     FormControl,
@@ -24,6 +23,8 @@ import { vehicleRouteSchema, VehicleRouteFormValues, VehicleRoute } from "@/type
 import { getRoutes } from "@/services/micro-route-service";
 import { getVehiclesSimple } from "@/services/vehicle-service";
 
+const FORM_ID = "assignment-form";
+
 interface AssignmentModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -39,8 +40,6 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     loading,
     initialData,
 }) => {
-    const [isMounted, setIsMounted] = useState(false);
-
     const { data: routesData } = useQuery({
         queryKey: ["micro-routes", "select"],
         queryFn: () => getRoutes(),
@@ -54,7 +53,7 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     });
 
     const form = useForm<VehicleRouteFormValues>({
-        resolver: zodResolver(vehicleRouteSchema) as any,
+        resolver: zodResolver(vehicleRouteSchema),
         defaultValues: initialData ? {
             vehicle_id: initialData.vehicle_id,
             route_id: initialData.route_id,
@@ -69,10 +68,6 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
     });
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
         if (initialData) {
             form.reset({
                 vehicle_id: initialData.vehicle_id,
@@ -85,19 +80,19 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
         }
     }, [initialData, form, isOpen]);
 
-    if (!isMounted) {
-        return null;
-    }
-
     return (
-        <Modal
+        <FormDialog
             title={initialData ? "Editar Asignación" : "Asignar Micro a Ruta"}
             description={initialData ? "Cambiar ruta o pin del micro." : "Asignar un micro existente a una ruta con su pin."}
             isOpen={isOpen}
             onClose={onClose}
+            size="md"
+            formId={FORM_ID}
+            loading={loading}
+            submitLabel={initialData ? "Guardar Cambios" : "Asignar"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
+                <form id={FORM_ID} onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
                     <FormField
                         control={form.control}
                         name="vehicle_id"
@@ -170,17 +165,8 @@ export const AssignmentModal: React.FC<AssignmentModalProps> = ({
                             )}
                         />
                     </div>
-
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {initialData ? "Guardar Cambios" : "Asignar"}
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

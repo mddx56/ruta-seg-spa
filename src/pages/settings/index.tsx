@@ -1,8 +1,4 @@
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import ThemeSwitch from "@/components/theme-switch";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -10,17 +6,12 @@ import {
     CardTitle
 } from "@/components/ui/card";
 import { FileSpreadsheet, Upload } from "lucide-react";
+import { AppHeader } from "@/components/app-header";
 
 export default function SettingsPage() {
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <div className="flex items-center justify-between space-y-2">

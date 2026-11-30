@@ -86,3 +86,101 @@
     @apply min-h-svh w-full bg-background text-foreground;
   }
 }
+
+.device-marker {
+  --device-color: #9ca3af;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.45));
+}
+
+.device-marker__dot {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: var(--device-color);
+  border: 3px solid #fff;
+}
+
+.device-marker__arrow {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid var(--device-color);
+  transform-origin: 6px 20px;
+}
+
+.device-marker__pulse {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--device-color);
+  opacity: 0.4;
+  animation: device-marker-pulse 1.8s ease-out infinite;
+}
+
+.device-marker--live .device-marker__pulse {
+  display: block;
+}
+
+.device-marker--offline {
+  opacity: 0.7;
+}
+
+@keyframes device-marker-pulse {
+  from {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-marker__pulse {
+    animation: none;
+  }
+}
+
+html[data-tenant='vian'] {
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --ring: 240 5.9% 10%;
+}
+
+html.dark[data-tenant='vian'] {
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 5.9% 10%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --accent: 240 3.7% 15.9%;
+  --accent-foreground: 0 0% 98%;
+  --ring: 240 4.9% 83.9%;
+}
+
+.fleet-tooltip .maplibregl-popup-content {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: hsl(var(--popover-foreground));
+  background: hsl(var(--popover));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+
+.fleet-tooltip .maplibregl-popup-tip {
+  border-top-color: hsl(var(--popover));
+  border-bottom-color: hsl(var(--popover));
+}

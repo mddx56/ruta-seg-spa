@@ -1,15 +1,16 @@
-import { Button } from "@/components/custom/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DeviceRow, DeviceStatusBadge } from "@/components/common/device-row";
+import { toDeviceTab } from "@/lib/device-category";
 import { cn } from "@/lib/utils";
-import { resolveCategory } from "@/lib/device-status";
-import { useNow } from "@/hooks/use-now";
-import { DeviceDto } from "@/services/device-service";
+import { toDeviceDto } from "@/lib/device-selection";
 import { useDeviceStore } from "@/stores/device-store";
+import { useFleetFilterStore } from "@/stores/fleet-filter-store";
 import { useRealtimeStore } from "@/stores/realtime-store";
 import { CategorizedDevice } from "@/types/categorized-device";
-import { Gauge, Power, Radio, Search, WifiOff, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
@@ -20,21 +21,8 @@ interface RealtimeDeviceSelectorProps {
 export function RealtimeDeviceSelector({
   className,
 }: RealtimeDeviceSelectorProps) {
-  const { all: rawAll } = useRealtimeStore(
+  const { all } = useRealtimeStore(
     useShallow((state) => ({ all: state.all })),
-  );
-
-  // Reevalúa la categoría por tiempo transcurrido (ver resolveCategory): el store solo
-  // se actualiza cuando llega un mensaje nuevo por WebSocket, así que sin este tick un
-  // dispositivo que dejó de transmitir se quedaría en "En Vivo" para siempre.
-  const now = useNow();
-  const all = useMemo(
-    () =>
-      rawAll.map((d) => {
-        const category = resolveCategory(d, now);
-        return category === d.category ? d : { ...d, category };
-      }),
-    [rawAll, now],
   );
 
   const { live, idling, parked, offline } = useMemo(
@@ -52,21 +40,13 @@ export function RealtimeDeviceSelector({
   const selectedImei = selectedDevice?.imei ?? null;
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<
-    "all" | "live" | "idling" | "parked" | "offline"
-  >("all");
+  const activeTab = useFleetFilterStore((state) => state.tab);
+  const setActiveTab = useFleetFilterStore((state) => state.setTab);
 
   // ── Acciones ─────────────────────────────────────
 
   const handleSelectDevice = (device: CategorizedDevice) => {
-    const globalDto: DeviceDto = {
-      imei: device.imei,
-      model: device.model || "",
-      make: device.make || "",
-      color: device.color || "",
-      placa: device.placa,
-    };
-    setSelectedDevice(globalDto);
+    setSelectedDevice(toDeviceDto(device));
   };
 
   const handleClearSelection = () => {
@@ -110,7 +90,7 @@ export function RealtimeDeviceSelector({
             <div>
               <div className="font-medium text-sm flex items-center gap-2">
                 {selectedFullDevice.placa || selectedFullDevice.imei}
-                <StatusBadge category={selectedFullDevice.category} />
+                <DeviceStatusBadge category={selectedFullDevice.category} />
               </div>
               <div className="text-xs text-muted-foreground mt-1 flex flex-col gap-0.5">
                 <span>
@@ -123,10 +103,9 @@ export function RealtimeDeviceSelector({
               </div>
             </div>
             <Button
-              variant="default"
               size="sm"
               onClick={handleClearSelection}
-              className="h-7 text-xs bg-primary/20 text-primary hover:bg-primary/30"
+              variant="secondary"
             >
               Ver Todos
             </Button>
@@ -162,7 +141,7 @@ export function RealtimeDeviceSelector({
 
       <Tabs
         value={activeTab}
-        onValueChange={(v: any) => setActiveTab(v)}
+        onValueChange={(value) => setActiveTab(toDeviceTab(value))}
         className="flex flex-col flex-1 overflow-hidden mt-3 min-h-0"
       >
         <div className="w-full overflow-x-auto scrollbar-hide px-2 pb-2">
@@ -203,10 +182,10 @@ export function RealtimeDeviceSelector({
                 </div>
               ) : (
                 displayList.map((device) => (
-                  <DeviceItem
+                  <DeviceRow
                     key={device.imei}
                     device={device}
-                    onClick={() => handleSelectDevice(device)}
+                    onSelect={handleSelectDevice}
                   />
                 ))
               )}
@@ -214,119 +193,6 @@ export function RealtimeDeviceSelector({
           </ScrollArea>
         </div>
       </Tabs>
-    </div>
-  );
-}
-
-function StatusBadge({
-  category,
-}: {
-  category: CategorizedDevice["category"];
-}) {
-  switch (category) {
-    case "live":
-      return (
-        <span className="flex h-2 w-2 rounded-full bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.8)]" />
-      );
-    case "idling":
-      return <span className="flex h-2 w-2 rounded-full bg-blue-500" />;
-    case "parked":
-      return <span className="flex h-2 w-2 rounded-full bg-red-500" />;
-    case "offline":
-      return <span className="flex h-2 w-2 rounded-full bg-gray-500" />;
-  }
-}
-
-function CategoryIcon({
-  category,
-}: {
-  category: CategorizedDevice["category"];
-}) {
-  switch (category) {
-    case "live":
-      return <Gauge className="h-4 w-4 text-green-500" />;
-    case "idling":
-      return <Radio className="h-4 w-4 text-blue-500" />;
-    case "parked":
-      return <Power className="h-4 w-4 text-red-500" />;
-    case "offline":
-      return <WifiOff className="h-4 w-4 text-gray-400" />;
-  }
-}
-
-function CategoryBadge({
-  category,
-}: {
-  category: CategorizedDevice["category"];
-}) {
-  switch (category) {
-    case "live":
-      return (
-        <span className="bg-green-500/15 text-green-600 dark:text-green-400 px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase">
-          En Vivo
-        </span>
-      );
-    case "idling":
-      return (
-        <span className="bg-blue-500/15 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase">
-          Detenido
-        </span>
-      );
-    case "parked":
-      return (
-        <span className="bg-red-500/15 text-red-600 dark:text-red-400 px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase">
-          Apagado
-        </span>
-      );
-    case "offline":
-      return (
-        <span className="bg-gray-500/15 text-gray-600 dark:text-gray-400 px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase">
-          Offline
-        </span>
-      );
-  }
-}
-
-function DeviceItem({
-  device,
-  onClick,
-}: {
-  device: CategorizedDevice;
-  onClick: () => void;
-}) {
-  return (
-    <div
-      onClick={onClick}
-      className="p-2 text-sm hover:bg-muted cursor-pointer flex items-center justify-between border rounded-md transition-all duration-200"
-    >
-      <div className="flex items-center gap-3 overflow-hidden">
-        <div className="flex-shrink-0 p-1.5 bg-muted/50 rounded-md">
-          <CategoryIcon category={device.category} />
-        </div>
-        <div className="flex flex-col overflow-hidden">
-          <div className="font-medium text-sm truncate flex items-center gap-1.5">
-            {device.placa || device.imei}
-          </div>
-          <div className="text-[10px] text-muted-foreground truncate">
-            {device.make} {device.model}{" "}
-            {device.color ? `(${device.color})` : ""}
-          </div>
-          <div className="text-[10px] text-muted-foreground truncate flex items-center gap-1.5 mt-0.5">
-            <CategoryBadge category={device.category} />
-            {device.category !== "offline" && (
-              <span>• {device.speed} km/h</span>
-            )}
-            {device.battery > 0 && <span>• {device.battery}%</span>}
-          </div>
-        </div>
-      </div>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="h-7 px-2 text-[11px] flex-shrink-0"
-      >
-        Seleccionar
-      </Button>
     </div>
   );
 }

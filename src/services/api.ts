@@ -1,5 +1,5 @@
 import { getEnvVariables } from '@/lib/get-env';
-import axios, { AxiosInstance } from 'axios';
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@/stores/auth-store';
 import { getTenantSlug, tenantHeaders, TENANT_HEADER } from '@/lib/tenant';
 
@@ -31,12 +31,18 @@ const fetchClient = (): AxiosInstance => {
     (error) => Promise.reject(error)
   );
 
-  let isRefreshing = false;
-  let failedQueue: any[] = [];
+  interface QueuedRequest {
+    resolve: (token: string) => void;
+    reject: (reason: unknown) => void;
+  }
+  type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
-  const processQueue = (error: any, token: string | null = null) => {
+  let isRefreshing = false;
+  let failedQueue: QueuedRequest[] = [];
+
+  const processQueue = (error: unknown, token: string | null = null) => {
     failedQueue.forEach((prom) => {
-      if (error) {
+      if (error || !token) {
         prom.reject(error);
       } else {
         prom.resolve(token);
@@ -48,8 +54,8 @@ const fetchClient = (): AxiosInstance => {
 
   instance.interceptors.response.use(
     (response) => response,
-    async (error) => {
-      const originalRequest = error.config;
+    async (error: AxiosError) => {
+      const originalRequest = error.config as RetriableConfig;
 
       if (error?.response?.status === 401 && !originalRequest._retry) {
         if (isRefreshing) {
@@ -99,8 +105,8 @@ const fetchClient = (): AxiosInstance => {
             if (storedUser) {
               try {
                 currentUser = JSON.parse(storedUser);
-              } catch (e) {
-                // Ignore parsing errors
+              } catch {
+                // un usuario guardado ilegible se ignora: sigue el flujo sin él
               }
             }
           }

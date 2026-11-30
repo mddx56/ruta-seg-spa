@@ -1,13 +1,7 @@
 import { useState } from 'react'
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog'
+import { FormDialog } from '@/components/custom/form-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/custom/button'
+import { Button } from '@/components/ui/button'
 import { useAuthStore } from '@/stores/auth-store'
 import { userService } from '@/services/user-service'
 import { authService } from '@/services/auth-service'
@@ -61,17 +55,25 @@ export function UserProfileModal({ open, onOpenChange }: UserProfileModalProps) 
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>Perfil de Usuario</DialogTitle>
-                    <DialogDescription>
-                        Información de tu cuenta
-                    </DialogDescription>
-                </DialogHeader>
-
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-8">
+        <FormDialog
+            title="Perfil de usuario"
+            description="Información de tu cuenta"
+            isOpen={open}
+            onClose={() => onOpenChange(false)}
+            footer={
+                <>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                        Cerrar
+                    </Button>
+                    <Button variant="destructive" onClick={handleLogout} disabled={isLoggingOut}>
+                        {isLoggingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />}
+                        Cerrar sesión
+                    </Button>
+                </>
+            }
+        >
+            {isLoading ? (
+                <div className="flex items-center justify-center py-8">
                         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                     </div>
                 ) : currentUser ? (
@@ -122,30 +124,12 @@ export function UserProfileModal({ open, onOpenChange }: UserProfileModalProps) 
                                 </div>
                             </div>
                         </div>
-
-                        <div className="flex justify-end space-x-2 pt-4 border-t">
-                            <Button
-                                variant="outline"
-                                onClick={() => onOpenChange(false)}
-                            >
-                                Cerrar
-                            </Button>
-                            <Button
-                                variant="destructive"
-                                onClick={handleLogout}
-                                loading={isLoggingOut}
-                                leftSection={<LogOut className="h-4 w-4" />}
-                            >
-                                Cerrar Sesión
-                            </Button>
-                        </div>
                     </div>
                 ) : (
                     <div className="text-center py-8 text-sm text-muted-foreground">
                         No se pudo cargar la información del usuario
                     </div>
                 )}
-            </DialogContent>
-        </Dialog>
+        </FormDialog>
     )
 }

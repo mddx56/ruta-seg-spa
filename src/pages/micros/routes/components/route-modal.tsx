@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import {
     Form,
     FormControl,
@@ -53,7 +52,6 @@ export const RouteModal: React.FC<RouteModalProps> = ({
     loading,
     initialData,
 }) => {
-    const [isMounted, setIsMounted] = useState(false);
 
     const { data: geofencesData } = useQuery({
         queryKey: ["micro-geofences", "select"],
@@ -81,10 +79,6 @@ export const RouteModal: React.FC<RouteModalProps> = ({
     const watchedColor = form.watch("map_color");
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
         if (initialData) {
             form.reset({
                 name: initialData.name,
@@ -102,20 +96,19 @@ export const RouteModal: React.FC<RouteModalProps> = ({
         }
     }, [initialData, form, isOpen]);
 
-    if (!isMounted) {
-        return null;
-    }
-
     return (
-        <Modal
+        <FormDialog
             title={initialData ? "Editar Ruta" : "Crear Ruta"}
             description={initialData ? "Editar detalles de la ruta." : "Agregar una nueva ruta de micros."}
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-5xl"
+            size="xl"
+            formId="route-form"
+            loading={loading}
+            submitLabel={initialData ? "Guardar cambios" : "Crear ruta"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onConfirm)} className="space-y-4 max-h-[75vh] overflow-y-auto pr-2">
+                <form id="route-form" onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField
                             control={form.control}
@@ -254,17 +247,8 @@ export const RouteModal: React.FC<RouteModalProps> = ({
                             />
                         </div>
                     </div>
-
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {initialData ? "Guardar Cambios" : "Crear"}
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

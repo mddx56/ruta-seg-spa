@@ -4,12 +4,10 @@ import { loadSlim } from "tsparticles-slim";
 import type { Engine } from "tsparticles-engine";
 import { UserAuthForm } from "./components/user-auth-form";
 import ThemeSwitch from "@/components/theme-switch";
-import { usePublicTenant } from "@/hooks/use-public-tenant";
+import { useTenantBrand } from "@/hooks/use-tenant-branding";
 
 export default function SignIn() {
-  const { data: publicTenant } = usePublicTenant();
-  const branding = publicTenant?.settings?.branding;
-  const appName = branding?.app_name || publicTenant?.name || "Ruta Segura Scz";
+  const { appName, logo: logoUrl, particleColors } = useTenantBrand();
 
   const particlesInit = useCallback(async (engine: Engine) => {
     await loadSlim(engine);
@@ -167,7 +165,7 @@ export default function SignIn() {
                 }
               },
               color: {
-                value: ["#5b21b6", "#84cc16"],
+                value: particleColors,
                 animation: {
                   h: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: true, offset: 0 },
                   s: { count: 0, enable: false, speed: 1, decay: 0, delay: 0, sync: true, offset: 0 },
@@ -259,7 +257,7 @@ export default function SignIn() {
               },
               links: {
                 blink: false,
-                color: { value: ["#5b21b6", "#84cc16"] },
+                color: { value: particleColors },
                 consent: false,
                 distance: 100,
                 enable: false,
@@ -283,8 +281,8 @@ export default function SignIn() {
 
         <div className="relative z-10 mx-auto flex w-full flex-col justify-center space-y-3 sm:w-[350px] bg-background/80 backdrop-blur-sm px-5 py-4 rounded-lg shadow-lg border border-border">
           <div className="text-center">
-            {branding?.logo_url && (
-              <img src={branding.logo_url} alt={appName} className="mx-auto mb-2 h-12 w-auto object-contain" />
+            {logoUrl && (
+              <img src={logoUrl} alt={appName} className="mx-auto mb-2 h-12 w-auto object-contain" />
             )}
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
               {appName}

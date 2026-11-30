@@ -10,52 +10,17 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuthStore } from '@/stores/auth-store'
-import { authService } from '@/services/auth-service'
+import { getInitials } from '@/lib/initials'
+import { useLogout } from '@/hooks/use-logout'
 import { User, LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'react-hot-toast'
-import { useQueryClient } from '@tanstack/react-query'
 import { NotificationBell } from '@/components/notification-bell'
 
 export function UserNav() {
-    const { user, logout } = useAuthStore()
+    const user = useAuthStore((state) => state.user)
     const navigate = useNavigate()
+    const handleLogout = useLogout()
 
-    // Hook de React Query para limpiar caché
-    const queryClient = useQueryClient()
-
-    const getInitials = (name: string) => {
-        return name
-            .split(' ')
-            .map((n) => n[0])
-            .join('')
-            .toUpperCase()
-            .slice(0, 2)
-    }
-
-    const handleLogout = async () => {
-        try {
-            // Intenta avisar al backend
-            await authService.logout()
-        } catch (error) {
-            console.error('Error logging out:', error)
-        }
-
-        // 1. Limpia el store de Zustand y LocalStorage
-        logout()
-
-        // 2. IMPORTANTE: Limpia la memoria de React Query para borrar datos del usuario anterior
-        queryClient.clear()
-
-        toast.success('Sesión cerrada correctamente', {
-            position: 'bottom-right',
-        })
-
-        // 3. Redirige al login
-        navigate('/login', { replace: true })
-    }
-
-    // Si no hay usuario cargado, no mostramos nada
     if (!user) {
         return null
     }

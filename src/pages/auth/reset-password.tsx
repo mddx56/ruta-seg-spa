@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle } from 'lucide-react'
 import { authService } from '@/services/auth-service'
 import ThemeSwitch from '@/components/theme-switch'
+import { useTenantBrand } from '@/hooks/use-tenant-branding'
 
 const schema = z
     .object({
@@ -32,6 +33,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>
 
 export default function ResetPassword() {
+    const { appName } = useTenantBrand()
     const [searchParams] = useSearchParams()
     const navigate = useNavigate()
     const token = searchParams.get('token')
@@ -72,7 +74,7 @@ export default function ResetPassword() {
             </div>
             <div className="w-full max-w-sm rounded-lg border border-border bg-background/80 px-6 py-8 shadow-lg backdrop-blur-sm">
                 <div className="mb-6 text-center">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">Ruta Segura Scz</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{appName}</h1>
                     <p className="mt-1 text-xs text-muted-foreground">Restablecer contraseña</p>
                 </div>
 

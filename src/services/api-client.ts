@@ -1,5 +1,6 @@
 import api from '@/services/api'
 import type { AxiosRequestConfig } from 'axios'
+import type { Paginated } from '@/types/pagination'
 
 export type ApiSuccess<T> = { status: true; message: string; data: T }
 export type ApiFailure = { status: false; message: string; error?: string; data?: null }
@@ -28,19 +29,20 @@ export class ApiError extends Error {
 }
 
 function isEnvelope<T>(v: unknown): v is ApiEnvelope<T> {
-  return (
-    !!v &&
-    typeof v === 'object' &&
-    'status' in v &&
-    typeof (v as any).status === 'boolean' &&
-    'message' in v &&
-    typeof (v as any).message === 'string'
-  )
+  if (!v || typeof v !== 'object') return false
+  const candidate = v as Record<string, unknown>
+  return typeof candidate.status === 'boolean' && typeof candidate.message === 'string'
 }
 
-function toApiError(err: any): ApiError {
-  const statusCode = err?.response?.status
-  const payload = err?.response?.data
+interface ErrorPayload {
+  error?: string
+  message?: string
+}
+
+function toApiError(err: unknown): ApiError {
+  const { response, message } = err as { response?: { status?: number; data?: ErrorPayload }; message?: string }
+  const statusCode = response?.status
+  const payload = response?.data
 
   if (isEnvelope(payload) && payload.status === false) {
     return new ApiError({
@@ -56,7 +58,7 @@ function toApiError(err: any): ApiError {
     message:
       payload?.error ||
       payload?.message ||
-      err?.message ||
+      message ||
       'Error al comunicar con el servidor',
     statusCode,
     details: payload,
@@ -91,12 +93,22 @@ async function request<T>(
 
     // Fallback si el backend no envuelve
     return payload as unknown as T
-  } catch (err: any) {
+  } catch (err: unknown) {
+    throw toApiError(err)
+  }
+}
+
+async function requestPage<T>(url: string, config?: AxiosRequestConfig): Promise<Paginated<T>> {
+  try {
+    const resp = await api.get<Paginated<T>>(url, config)
+    return { data: resp.data.data ?? [], pagination: resp.data.pagination }
+  } catch (err: unknown) {
     throw toApiError(err)
   }
 }
 
 export const apiClient = {
+  paginated: <T>(url: string, config?: AxiosRequestConfig) => requestPage<T>(url, config),
   get: <T>(url: string, config?: AxiosRequestConfig) =>
     request<T>('get', url, undefined, config),
   post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) =>

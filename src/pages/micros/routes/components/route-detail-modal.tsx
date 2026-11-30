@@ -5,8 +5,7 @@ import "leaflet/dist/leaflet.css";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
 import { Clock, Gauge } from "lucide-react";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Badge } from "@/components/ui/badge";
 import type { Route } from "@/types/micro";
 import { parseRouteLineSegments } from "@/lib/geojson";
@@ -42,12 +41,12 @@ export function RouteDetailModal({ isOpen, onClose, route }: RouteDetailModalPro
     if (!route) return null;
 
     return (
-        <Modal
+        <FormDialog
             title="Detalle de Ruta"
             description="Información de solo lectura, esta ruta no se puede editar aquí."
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-5xl"
+            size="xl"
         >
             <div className="space-y-3">
                 <div className="flex items-start justify-between gap-4">
@@ -85,7 +84,6 @@ export function RouteDetailModal({ isOpen, onClose, route }: RouteDetailModalPro
                             {allPoints.length > 0 && <FitRoute latlngs={allPoints} />}
                         </MapContainer>
 
-                        {/* Tarjeta flotante con los datos de la ruta, superpuesta al mapa */}
                         <div className="absolute z-[1000] top-2 left-2 rounded-xl border border-muted/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-xl px-3 py-2 flex items-center gap-3">
                             <div className="flex items-center gap-1.5">
                                 <div className="p-1 rounded-lg bg-primary/10">
@@ -122,7 +120,7 @@ export function RouteDetailModal({ isOpen, onClose, route }: RouteDetailModalPro
                     {route.stops.length === 0 ? (
                         <p className="text-sm text-muted-foreground">Sin paradas registradas.</p>
                     ) : (
-                        <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
+                        <div className="space-y-1">
                             {[...route.stops]
                                 .sort((a, b) => a.sequence - b.sequence)
                                 .map((stop) => (
@@ -139,13 +137,7 @@ export function RouteDetailModal({ isOpen, onClose, route }: RouteDetailModalPro
                         </div>
                     )}
                 </div>
-
-                <div className="pt-1 flex items-center justify-end w-full">
-                    <Button variant="outline" onClick={onClose} type="button">
-                        Cerrar
-                    </Button>
-                </div>
             </div>
-        </Modal>
+        </FormDialog>
     );
 }

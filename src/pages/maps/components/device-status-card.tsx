@@ -1,9 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SatelliteDish, Clock, Navigation, Gauge, Battery, Zap, ZapOff, WifiOff, Radio, Power } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistance } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { CategorizedDevice } from '@/types/categorized-device';
-import { resolveCategory } from '@/lib/device-status';
 import { useNow } from '@/hooks/use-now';
 
 interface DeviceLiveStatusCardProps {
@@ -21,14 +20,10 @@ const STATUS_CONFIG: Record<
 };
 
 export function DeviceLiveStatusCard({ device }: DeviceLiveStatusCardProps) {
-    // Se reevalúa periódicamente: si el dispositivo dejó de transmitir no llega ningún
-    // mensaje nuevo por WebSocket que lo marque como offline, así que sin este tick la
-    // tarjeta se quedaría mostrando el último estado (p. ej. "En Vivo") indefinidamente.
     const now = useNow();
-    const category = resolveCategory(device, now);
-    const statusConfig = STATUS_CONFIG[category];
+    const statusConfig = STATUS_CONFIG[device.category];
     const titleText = device.model || 'Dispositivo';
-    const lastUpdate = new Date(device.device_time);
+    const lastUpdate = new Date(device.last_seen ?? device.server_time ?? device.device_time);
 
     return (
         <Card className="absolute z-[1000] shadow-xl border-muted/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60
@@ -122,7 +117,7 @@ export function DeviceLiveStatusCard({ device }: DeviceLiveStatusCardProps) {
                             <p className="font-mono text-[10px] font-medium leading-none">
                                 {lastUpdate.toLocaleString()}
                                 <span className="ml-1.5 font-sans text-muted-foreground">
-                                    ({formatDistanceToNow(lastUpdate, { addSuffix: true, locale: es })})
+                                    ({formatDistance(lastUpdate, now, { addSuffix: true, locale: es })})
                                 </span>
                             </p>
                         </div>

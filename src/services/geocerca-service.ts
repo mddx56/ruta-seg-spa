@@ -1,9 +1,11 @@
+export type GeocercaCoordinates = string | { lat: number; lng: number } | GeoJSON.Position | GeoJSON.Position[] | GeoJSON.Position[][];
+
 export interface Geocerca {
     id: string;
     name: string;
     description?: string;
     type: 'Polygon' | 'Circle' | 'Rectangle' | 'LineString';
-    coordinates: any; // GeoJSON coordinates or similar
+    coordinates: GeocercaCoordinates;
     radius?: number; // For circles
     alarmIds: string[];
     deviceIds: string[];

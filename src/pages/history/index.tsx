@@ -1,19 +1,14 @@
-import L from 'leaflet';
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { MapContainer, Marker, Popup, TileLayer, Polyline, useMap, CircleMarker } from 'react-leaflet';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { toast } from 'react-hot-toast';
-import 'leaflet/dist/leaflet.css';
 
 import { LayoutHeader } from '@/components/custom/layout';
 import ThemeSwitch from '@/components/theme-switch';
 import { TopNav } from '@/components/top-nav';
 import { UserNav } from '@/components/user-nav';
 import topNav from '@/data/top-nav';
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-import { ZoomControl } from '../maps/components/zoom-control';
+import { BaseMap, MapControls } from '@/components/map/base-map';
 import { useRouteHistory } from '@/hooks/use-route';
 import { Loader2, Clock } from 'lucide-react';
 import { RoutePoint, TripData } from '@/types/route-history';
@@ -24,56 +19,7 @@ import { useRealtimeDevices } from '@/hooks/use-realtime-devices';
 import { HistoryFilter } from './components/history-filter';
 import { HistoryPlayer } from './components/history-player';
 import { EventList } from './components/event-list';
-
-// Custom Marker
-let DefaultIcon = L.icon({
-    iconUrl: icon,
-    shadowUrl: iconShadow,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41]
-});
-L.Marker.prototype.options.icon = DefaultIcon;
-
-// Car Icon for playback
-const CarIcon = L.divIcon({
-    html: '<div style="background-color: #3b82f6; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
-    className: 'custom-car-icon',
-    iconSize: [16, 16],
-    iconAnchor: [8, 8]
-});
-
-function MapController({
-    points,
-    selectedPoint,
-    shouldFollow
-}: {
-    points: [number, number][],
-    selectedPoint?: [number, number],
-    shouldFollow?: boolean
-}) {
-    const map = useMap();
-    const isFirstLoad = useRef(true);
-    const lastPointsLength = useRef(0);
-
-    // Fit bounds only on initial load or when route changes significantly
-    useEffect(() => {
-        if (points.length > 0 && points.length !== lastPointsLength.current) {
-            const bounds = L.latLngBounds(points);
-            map.fitBounds(bounds, { padding: [50, 50] });
-            lastPointsLength.current = points.length;
-            isFirstLoad.current = false;
-        }
-    }, [points, map]);
-
-    // Handle Follow Mode - Use panTo for smooth movement
-    useEffect(() => {
-        if (selectedPoint && shouldFollow) {
-            map.setView(selectedPoint, map.getZoom(), { animate: true, duration: 0.5 });
-        }
-    }, [selectedPoint, map, shouldFollow]);
-
-    return null;
-}
+import { HistoryMapLayers } from './components/history-map-layers';
 
 export default function HistoryPage() {
     // Filter State
@@ -164,10 +110,6 @@ export default function HistoryPage() {
         });
         return points;
     }, [routeResponse]);
-
-    const allPositions = useMemo(() => {
-        return allPoints.map(p => [p.latitude, p.longitude] as [number, number]);
-    }, [allPoints]);
 
     // Playback Logic
     useEffect(() => {
@@ -298,89 +240,16 @@ export default function HistoryPage() {
                     />
                 )}
 
-                <MapContainer
-                    center={[-17.7833, -63.1821]} // Santa Cruz Default
-                    zoom={13}
-                    style={{ height: '100%', width: '100%' }}
-                    zoomControl={false}
-                >
-                    <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                <BaseMap center={[-63.1821, -17.7833]} zoom={13} className="h-full w-full">
+                    <HistoryMapLayers
+                        segments={tripSegments}
+                        stops={stopPoints}
+                        currentPoint={currentPoint}
+                        followCamera={followCamera}
+                        startLabel={routeResponse?.data?.date}
                     />
-
-                    {tripSegments.map((segment, index) => (
-                        <Polyline
-                            key={`trip-${index}`}
-                            positions={segment.positions}
-                            color={segment.color}
-                            weight={5}
-                            opacity={0.8}
-                        />
-                    ))}
-
-                    {stopPoints.map((stop, index) => (
-                        <CircleMarker
-                            key={`stop-${index}`}
-                            center={[stop.latitude, stop.longitude]}
-                            radius={6}
-                            fillOpacity={0.9}
-                            fillColor="#ef4444" // Red for stops
-                            stroke={false}
-                        >
-                            <Popup>
-                                <div className="text-xs">
-                                    <strong>Parada</strong><br />
-                                    <strong>Inicio:</strong> {format(new Date(stop.start_time), 'HH:mm:ss')}<br />
-                                    <strong>Fin:</strong> {format(new Date(stop.end_time), 'HH:mm:ss')}<br />
-                                    <strong>Duración:</strong> {stop.duration}
-                                </div>
-                            </Popup>
-                        </CircleMarker>
-                    ))}
-
-                    {/* Start Marker - First point of first trip */}
-                    {tripSegments.length > 0 && tripSegments[0].positions.length > 0 && (
-                        <Marker position={tripSegments[0].positions[0]} icon={DefaultIcon}>
-                            <Popup>Inicio: {routeResponse?.data?.date}</Popup>
-                        </Marker>
-                    )}
-
-                    {/* End Marker - Last point of last trip */}
-                    {tripSegments.length > 0 && (
-                        <Marker
-                            position={tripSegments[tripSegments.length - 1].positions[tripSegments[tripSegments.length - 1].positions.length - 1]}
-                            icon={DefaultIcon}
-                        >
-                            <Popup>Fin del recorrido</Popup>
-                        </Marker>
-                    )}
-
-                    {/* Moving Marker */}
-                    {currentPoint && (
-                        <Marker
-                            position={[currentPoint.latitude, currentPoint.longitude]}
-                            icon={CarIcon}
-                            zIndexOffset={1000}
-                        >
-                            <Popup>
-                                <div className="text-xs">
-                                    <strong>Hora:</strong> {format(new Date(currentPoint.timestamp), 'HH:mm:ss')}<br />
-                                    <strong>Velocidad:</strong> {currentPoint.speed} km/h<br />
-                                    <strong>Bat:</strong> {currentPoint.battery_level}%
-                                </div>
-                            </Popup>
-                        </Marker>
-                    )}
-
-                    <MapController
-                        points={allPositions}
-                        selectedPoint={currentPoint ? [currentPoint.latitude, currentPoint.longitude] : undefined}
-                        shouldFollow={followCamera}
-                    />
-
-                    <ZoomControl />
-                </MapContainer>
+                    <MapControls />
+                </BaseMap>
             </div>
         </div>
     );

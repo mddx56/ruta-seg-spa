@@ -1,8 +1,5 @@
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import ThemeSwitch from "@/components/theme-switch";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import topNav from "@/data/top-nav";
+import { AppHeader } from "@/components/app-header";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import {
     Card,
     CardContent,
@@ -59,13 +56,7 @@ const alertsData = [
 export default function AnalysisPage() {
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <div className="flex items-center justify-between space-y-2">

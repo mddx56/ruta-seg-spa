@@ -1,15 +1,12 @@
 import { motion } from 'motion/react';
-import { Layout, LayoutBody, LayoutHeader } from '@/components/custom/layout';
-import { TopNav } from '@/components/top-nav';
-import { UserNav } from '@/components/user-nav';
-import ThemeSwitch from '@/components/theme-switch';
-import topNav from '@/data/top-nav';
+import { Layout, LayoutBody } from '@/components/custom/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuthStore } from '@/stores/auth-store';
 import { isSuperAdminRole } from '@/lib/roles';
 import { InboxTab } from './components/inbox-tab';
 import { PreferencesTab } from './components/preferences-tab';
 import { TypesTab } from './components/types-tab';
+import { AppHeader } from "@/components/app-header";
 
 export default function NotificationsPage() {
   const role = useAuthStore((state) => state.user?.role);
@@ -17,13 +14,7 @@ export default function NotificationsPage() {
 
   return (
     <Layout>
-      <LayoutHeader>
-        <TopNav links={topNav} />
-        <div className="ml-auto flex items-center space-x-4">
-          <ThemeSwitch />
-          <UserNav />
-        </div>
-      </LayoutHeader>
+      <AppHeader />
 
       <LayoutBody className="space-y-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>

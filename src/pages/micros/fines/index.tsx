@@ -3,11 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "react-hot-toast";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { getFines, voidFine } from "@/services/micro-fine-service";
 import { getVehiclesSimple } from "@/services/vehicle-service";
 import { Fine } from "@/types/micro";
@@ -15,6 +11,7 @@ import { DataTable } from "./components/data-table";
 import { columns } from "./components/columns";
 import { AlertModal } from "@/components/custom/alert-modal";
 import { ApiError } from "@/services/api-client";
+import { AppHeader } from "@/components/app-header";
 
 export default function MicroFinesPage() {
     const [voidOpen, setVoidOpen] = useState(false);
@@ -58,13 +55,7 @@ export default function MicroFinesPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

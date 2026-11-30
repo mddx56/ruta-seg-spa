@@ -5,7 +5,7 @@ import { toast } from "react-hot-toast";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -264,34 +264,30 @@ function EditDialog({ editing, onClose, onSaved }: { editing: Editing; onClose: 
   });
 
   return (
-    <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing?.kind === "module" ? "Editar módulo" : "Editar pantalla"}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <Label>Etiqueta</Label>
-            <Input value={label} maxLength={100} onChange={(event) => setLabel(event.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label>Enlace</Label>
-            <Input value={link} maxLength={200} onChange={(event) => setLink(event.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label>Ícono</Label>
-            <Input value={icon} maxLength={50} onChange={(event) => setIcon(event.target.value)} />
-          </div>
+    <FormDialog
+      title={editing?.kind === "module" ? "Editar módulo" : "Editar pantalla"}
+      description="Actualiza cómo se muestra en el catálogo."
+      isOpen={editing !== null}
+      onClose={onClose}
+      onConfirm={() => mutation.mutate()}
+      confirmLabel="Guardar"
+      submitDisabled={!label.trim()}
+      loading={mutation.isPending}
+    >
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <Label>Etiqueta</Label>
+          <Input value={label} maxLength={100} onChange={(event) => setLabel(event.target.value)} />
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>
-            Cancelar
-          </Button>
-          <Button disabled={!label.trim() || mutation.isPending} onClick={() => mutation.mutate()}>
-            Guardar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <div className="space-y-1">
+          <Label>Enlace</Label>
+          <Input value={link} maxLength={200} onChange={(event) => setLink(event.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label>Ícono</Label>
+          <Input value={icon} maxLength={50} onChange={(event) => setIcon(event.target.value)} />
+        </div>
+      </div>
+    </FormDialog>
   );
 }

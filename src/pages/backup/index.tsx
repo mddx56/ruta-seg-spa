@@ -5,11 +5,8 @@ import { Database, FileCode, Loader2, Download } from 'lucide-react';
 import { backupService } from '@/services/backup-service';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
+import { AppHeader } from "@/components/app-header";
 
 export default function BackupPage() {
     const [loading, setLoading] = useState<'full' | 'schema' | null>(null);
@@ -61,13 +58,7 @@ export default function BackupPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

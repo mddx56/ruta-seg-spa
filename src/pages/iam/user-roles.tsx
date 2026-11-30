@@ -4,7 +4,7 @@ import { toast } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { iamService } from "@/services/iam-service";
@@ -147,35 +147,29 @@ export default function UserRolesPage() {
         </Button>
       </div>
 
-      <Dialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Asignar rol «{pending ? roleName(pending.roleId) : ""}»</DialogTitle>
-            <DialogDescription>
-              {pending && pending.users.length > 1
-                ? `Se cambiará el rol de ${pending.users.length} usuarios.`
-                : `Usuario: ${pending?.users[0]?.name ?? ""}`}
-            </DialogDescription>
-          </DialogHeader>
-          {pending?.preview && (
-            <div className="space-y-2 text-sm">
-              <p>
-                {pending.preview.from_role || "Sin rol"} → <span className="font-medium">{pending.preview.to_role}</span>
-              </p>
-              <p className="text-green-600">Gana {pending.preview.added.length} permiso(s)</p>
-              <p className="text-destructive">Pierde {pending.preview.removed.length} permiso(s)</p>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPending(null)} disabled={applyMutation.isPending}>
-              Cancelar
-            </Button>
-            <Button disabled={applyMutation.isPending} onClick={() => pending && applyMutation.mutate(pending)}>
-              Confirmar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        title={`Asignar rol «${pending ? roleName(pending.roleId) : ""}»`}
+        description={
+          pending && pending.users.length > 1
+            ? `Se cambiará el rol de ${pending.users.length} usuarios.`
+            : `Usuario: ${pending?.users[0]?.name ?? ""}`
+        }
+        isOpen={pending !== null}
+        onClose={() => setPending(null)}
+        onConfirm={() => pending && applyMutation.mutate(pending)}
+        confirmLabel="Confirmar"
+        loading={applyMutation.isPending}
+      >
+        {pending?.preview && (
+          <div className="space-y-2 text-sm">
+            <p>
+              {pending.preview.from_role || "Sin rol"} → <span className="font-medium">{pending.preview.to_role}</span>
+            </p>
+            <p className="text-green-600">Gana {pending.preview.added.length} permiso(s)</p>
+            <p className="text-destructive">Pierde {pending.preview.removed.length} permiso(s)</p>
+          </div>
+        )}
+      </FormDialog>
     </IamPage>
   );
 }

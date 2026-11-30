@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,12 +49,26 @@ export function ModuleDialog({ open, loading, onClose, onSubmit }: ModuleProps) 
   const valid = label.trim() !== "" && code.length >= 2;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nuevo módulo</DialogTitle>
-          <DialogDescription>Un módulo agrupa pantallas, por ejemplo «Reportes».</DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      title="Nuevo módulo"
+      description="Un módulo agrupa pantallas, por ejemplo «Reportes»."
+      isOpen={open}
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={!valid || loading}
+            onClick={() => onSubmit({ code, label: label.trim(), icon: icon.trim() || undefined, kind: "tenant" })}
+          >
+            Crear
+          </Button>
+        </>
+      }
+    >
         <div className="space-y-3">
           <div className="space-y-1">
             <Label>Nombre</Label>
@@ -83,19 +97,7 @@ export function ModuleDialog({ open, loading, onClose, onSubmit }: ModuleProps) 
             <Input value={icon} maxLength={50} onChange={(event) => setIcon(event.target.value)} />
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={!valid || loading}
-            onClick={() => onSubmit({ code, label: label.trim(), icon: icon.trim() || undefined, kind: "tenant" })}
-          >
-            Crear
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }
 
@@ -144,12 +146,28 @@ export function InterfaceDialog({ moduleLabel, clients, loading, onClose, onSubm
   const valid = label.trim() !== "" && slug.length >= 2 && link.trim() !== "" && cleanActions.length > 0;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Nueva pantalla en «{moduleLabel}»</DialogTitle>
-          <DialogDescription>Cada acción que agregues será un permiso que se puede dar a los roles.</DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      title={`Nueva pantalla en «${moduleLabel}»`}
+      description="Cada acción que agregues será un permiso que se puede dar a los roles."
+      isOpen={open}
+      onClose={onClose}
+      size="md"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={!valid || loading}
+            onClick={() =>
+              onSubmit({ client, slug, label: label.trim(), link: link.trim(), icon: icon.trim() || undefined, actions: cleanActions })
+            }
+          >
+            Crear
+          </Button>
+        </>
+      }
+    >
         <div className="space-y-3">
           <div className="space-y-1">
             <Label>Cliente</Label>
@@ -231,21 +249,7 @@ export function InterfaceDialog({ moduleLabel, clients, loading, onClose, onSubm
             </Button>
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={!valid || loading}
-            onClick={() =>
-              onSubmit({ client, slug, label: label.trim(), link: link.trim(), icon: icon.trim() || undefined, actions: cleanActions })
-            }
-          >
-            Crear
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }
 
@@ -270,11 +274,23 @@ export function ActionDialog({ interfaceLabel, loading, onClose, onSubmit }: Act
   }, [open]);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Nueva acción en «{interfaceLabel}»</DialogTitle>
-        </DialogHeader>
+    <FormDialog
+      title={`Nueva acción en «${interfaceLabel}»`}
+      description="La acción se agrega como un permiso nuevo de la pantalla."
+      isOpen={open}
+      onClose={onClose}
+      size="sm"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button disabled={!label.trim() || action.length < 2 || loading} onClick={() => onSubmit({ action, label: label.trim() })}>
+            Agregar
+          </Button>
+        </>
+      }
+    >
         <div className="space-y-3">
           <div className="space-y-1">
             <Label>Nombre visible</Label>
@@ -299,15 +315,6 @@ export function ActionDialog({ interfaceLabel, loading, onClose, onSubmit }: Act
             />
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button disabled={!label.trim() || action.length < 2 || loading} onClick={() => onSubmit({ action, label: label.trim() })}>
-            Agregar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

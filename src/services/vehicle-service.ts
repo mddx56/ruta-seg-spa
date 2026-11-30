@@ -1,23 +1,32 @@
 import instance from "./api";
-import { VehicleListResponse, VehicleFormValues, VehicleResponse } from "@/types/vehicles";
+import { Vehicle, VehicleListResponse, VehicleFormValues, VehicleResponse } from "@/types/vehicles";
 
 export interface GetVehiclesParams {
     page?: number;
-    limit?: number;
+    perPage?: number;
+    search?: string;
     sort?: string;
     order?: 'asc' | 'desc';
     includes?: string;
+    vehicleTypeId?: string;
+    makeId?: string;
+    hasGps?: boolean;
 }
 
 export const getVehicles = async (params: GetVehiclesParams = {}) => {
-    const queryParams = new URLSearchParams();
-    if (params.page) queryParams.append('page', params.page.toString());
-    if (params.limit) queryParams.append('limit', params.limit.toString());
-    if (params.sort) queryParams.append('sort', params.sort);
-    if (params.order) queryParams.append('order', params.order);
-    if (params.includes) queryParams.append('includes', params.includes);
-
-    const response = await instance.get<VehicleListResponse>(`/vehicles?${queryParams.toString()}`);
+    const response = await instance.get<VehicleListResponse>('/vehicles', {
+        params: {
+            page: params.page,
+            per_page: params.perPage,
+            search: params.search || undefined,
+            sort: params.sort,
+            order: params.order,
+            includes: params.includes,
+            vehicle_type_id: params.vehicleTypeId,
+            make_id: params.makeId,
+            has_gps: params.hasGps === undefined ? undefined : String(params.hasGps),
+        },
+    });
     return response.data;
 }
 
@@ -65,5 +74,16 @@ export const getVehicleById = async (id: string) => {
 
 export const getVehicleByChassis = async (chassis: string) => {
     const response = await instance.get(`/vehicles/by-chassis/${chassis}`);
+    return response.data;
+}
+
+export interface MyVehiclesResponse {
+    status: boolean;
+    message: string;
+    data: Vehicle[];
+}
+
+export const getMyVehicles = async () => {
+    const response = await instance.get<MyVehiclesResponse>("/vehicles/my");
     return response.data;
 }

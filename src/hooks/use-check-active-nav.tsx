@@ -1,11 +1,11 @@
 import { useLocation } from 'react-router-dom'
 
+/** Un enlace está activo si la ruta es la suya o cuelga de ella (`/micros/routes` activa `/micros/routes/5`). */
 export default function useCheckActiveNav() {
     const { pathname } = useLocation()
     const checkActiveNav = (nav: string) => {
-        const pathArray = pathname.split('/').filter((item) => item !== '')
-        if (nav === '/' && pathArray.length < 1) return true
-        return pathArray.includes(nav.replace(/^\//, ''))
+        if (nav === '/') return pathname === '/'
+        return pathname === nav || pathname.startsWith(`${nav}/`)
     }
     return { checkActiveNav }
 }

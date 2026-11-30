@@ -1,126 +1,120 @@
-import { sidelinks } from '@/data/sidelinks'
+import { MenuIcon } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import permissions from '@/data/role-permissions.json'
-import { cn } from '@/lib/utils'
-import { ChevronLeftIcon, MenuIcon, XIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Button } from './custom/button'
-import { Layout, LayoutHeader } from './custom/layout'
-import Nav from './nav'
-import { motion, AnimatePresence } from 'motion/react'
-import { useAuthStore } from '@/stores/auth-store'
+import { sidelinks } from '@/data/sidelinks'
+import { useTenantBrand } from '@/hooks/use-tenant-branding'
 import { isSuperAdminRole } from '@/lib/roles'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
+import Nav from './nav'
+import { findSidebarPanel } from './sidebar-panels'
+import { SidebarUser } from './sidebar-user'
 
 interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
     isCollapsed: boolean
-    setIsCollapsed: React.Dispatch<React.SetStateAction<boolean>>
+    setIsCollapsed: (collapsed: boolean) => void
 }
 
-export default function Sidebar2({
-    className,
-    isCollapsed,
-    setIsCollapsed,
-}: SidebarProps) {
-    const [navOpened, setNavOpened] = useState(false)
-    const [isMobile, setIsMobile] = useState(false)
-    const { user } = useAuthStore()
+function useVisibleLinks() {
+    const role = useAuthStore((state) => state.user?.role)
 
-    useEffect(() => {
-        const checkMobile = () => setIsMobile(window.innerWidth < 768)
-        checkMobile()
-        window.addEventListener('resize', checkMobile)
-        return () => window.removeEventListener('resize', checkMobile)
-    }, [])
+    return useMemo(() => {
+        const userRole = (role ? String(role) : 'user').trim().toLowerCase()
+        const allowed = (permissions as Record<string, string[]>)[userRole] ?? []
+        const isSuperAdmin = isSuperAdminRole(role)
 
-    useEffect(() => {
-        if (navOpened) {
-            document.body.classList.add('overflow-hidden')
-        } else {
-            document.body.classList.remove('overflow-hidden')
-        }
-    }, [navOpened])
+        return sidelinks
+            .filter((link) => allowed.includes('*') || allowed.includes(link.title))
+            .map((link) =>
+                link.sub ? { ...link, sub: link.sub.filter((item) => !item.superAdminOnly || isSuperAdmin) } : link,
+            )
+    }, [role])
+}
+
+function Brand({ isCollapsed }: { isCollapsed: boolean }) {
+    const brand = useTenantBrand()
 
     return (
-        <motion.aside
-            initial={false}
-            animate={{
-                width: isMobile ? '100%' : (isCollapsed ? '3.5rem' : '16rem')
-            }}
-            transition={{ duration: 0.3, type: 'spring', stiffness: 200, damping: 20 }}
-            className={cn(
-                `fixed left-0 right-0 top-0 z-[1002] border-r-2 border-r-muted md:bottom-0 md:right-auto md:h-svh`,
-                className
-            )}
-        >
-            <div
-                onClick={() => setNavOpened(false)}
-                className={`absolute inset-0 transition-[opacity] delay-100 duration-700 ${navOpened ? 'h-svh opacity-50' : 'h-0 opacity-0'} w-full bg-black md:hidden`}
+        <div className={cn('flex min-w-0 items-center', !isCollapsed && 'gap-2')}>
+            <img
+                src={brand.logo}
+                alt={brand.appName}
+                className={cn(
+                    'object-contain transition-all dark:drop-shadow-[0_0_8px_rgba(255,255,255,1)]',
+                    isCollapsed ? 'h-6 w-auto max-w-[2rem]' : 'h-8 w-auto',
+                )}
             />
+            {!isCollapsed && <span className='truncate font-medium'>{brand.appName}</span>}
+        </div>
+    )
+}
 
-            <Layout>
-                <LayoutHeader className='sticky top-0 justify-between px-4 py-3 shadow md:px-4'>
-                    <div className={`flex items-center ${!isCollapsed ? 'gap-2' : ''}`}>
-                        <img src='/logort.png' className={`transition-all object-contain dark:drop-shadow-[0_0_8px_rgba(255,255,255,1)] ${isCollapsed ? 'h-6 w-auto max-w-[2rem]' : 'h-8 w-auto'}`} alt='Logo' />
+interface SidebarBodyProps {
+    isCollapsed: boolean
+    closeNav: () => void
+    onToggleCollapse?: () => void
+}
 
-                        <AnimatePresence>
-                            {!isCollapsed && (
-                                <motion.div
-                                    initial={{ opacity: 0, width: 0 }}
-                                    animate={{ opacity: 1, width: 'auto' }}
-                                    exit={{ opacity: 0, width: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="flex flex-col justify-end truncate overflow-hidden whitespace-nowrap"
-                                >
-                                    <span className='font-medium'>Ruta Segura</span>
-                                    <span className='text-xs'>{(user?.username || user?.name || 'Usuario').slice(0, 8)}</span>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </div>
+function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyProps) {
+    const links = useVisibleLinks()
+    const { pathname } = useLocation()
+    const Panel = findSidebarPanel(pathname)
 
-                    <Button
-                        variant='ghost'
-                        size='icon'
-                        className='md:hidden'
-                        aria-label='Toggle Navigation'
-                        aria-controls='sidebar-menu'
-                        aria-expanded={navOpened}
-                        onClick={() => setNavOpened((prev) => !prev)}
-                    >
-                        {navOpened ? <XIcon /> : <MenuIcon />}
-                    </Button>
-                </LayoutHeader>
+    return (
+        <div className='flex h-full min-h-0 flex-col bg-background'>
+            <div className='flex h-[var(--header-height)] shrink-0 items-center border-b px-4'>
+                <Brand isCollapsed={isCollapsed} />
+            </div>
 
-                <Nav
-                    id='sidebar-menu'
-                    className={`h-full flex-1 overflow-auto ${navOpened ? 'max-h-screen' : 'max-h-0 py-0 md:max-h-screen md:py-2'}`}
-                    closeNav={() => setNavOpened(false)}
+            <ScrollArea type='hover' className={cn('min-h-0', Panel ? 'max-h-[45%] shrink-0' : 'flex-1')}>
+                <Nav className='w-full' isCollapsed={isCollapsed} closeNav={closeNav} links={links} />
+            </ScrollArea>
+
+            {Panel && <Panel collapsed={isCollapsed} />}
+
+            <SidebarUser isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />
+        </div>
+    )
+}
+
+export default function Sidebar({ className, isCollapsed, setIsCollapsed }: SidebarProps) {
+    const [navOpened, setNavOpened] = useState(false)
+
+    return (
+        <>
+            <motion.aside
+                initial={false}
+                animate={{ width: isCollapsed ? '3.5rem' : '16rem' }}
+                transition={{ duration: 0.3, type: 'spring', stiffness: 200, damping: 20 }}
+                className={cn('fixed bottom-0 left-0 top-0 z-[1002] hidden h-svh border-r md:block', className)}
+            >
+                <SidebarBody
                     isCollapsed={isCollapsed}
-                    links={sidelinks
-                        .filter((link) => {
-                            const userRole = (user?.role ? String(user.role) : 'user').trim().toLowerCase()
-                            // @ts-ignore
-                            const allowedLinks = permissions[userRole] || []
-                            if (allowedLinks.includes('*')) return true
-                            return allowedLinks.includes(link.title)
-                        })
-                        .map((link) =>
-                            link.sub
-                                ? { ...link, sub: link.sub.filter((item) => !item.superAdminOnly || isSuperAdminRole(user?.role)) }
-                                : link,
-                        )}
+                    closeNav={() => undefined}
+                    onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
                 />
+            </motion.aside>
 
-                <Button
-                    onClick={() => setIsCollapsed((prev) => !prev)}
-                    size='icon'
-                    variant='outline'
-                    className='absolute -right-5 top-1/2 hidden rounded-full md:inline-flex'
-                >
-                    <ChevronLeftIcon
-                        className={`h-5 w-5 ${isCollapsed ? 'rotate-180' : ''}`}
-                    />
+            <div className='fixed inset-x-0 top-0 z-[1002] flex h-16 items-center justify-between border-b bg-background px-4 md:hidden'>
+                <Brand isCollapsed={false} />
+                <Button variant='ghost' size='icon' aria-label='Abrir menú' onClick={() => setNavOpened(true)}>
+                    <MenuIcon />
                 </Button>
-            </Layout>
-        </motion.aside>
+            </div>
+
+            <Sheet open={navOpened} onOpenChange={setNavOpened}>
+                <SheetContent side='left' className='flex w-72 flex-col gap-0 p-0 sm:max-w-xs'>
+                    <SheetTitle className='sr-only'>Menú</SheetTitle>
+                    <SheetDescription className='sr-only'>Navegación principal</SheetDescription>
+                    <SidebarBody isCollapsed={false} closeNav={() => setNavOpened(false)} />
+                </SheetContent>
+            </Sheet>
+        </>
     )
 }

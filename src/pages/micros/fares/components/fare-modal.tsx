@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import {
     Form,
     FormControl,
@@ -39,7 +38,6 @@ export const FareModal: React.FC<FareModalProps> = ({
     loading,
     initialData,
 }) => {
-    const [isMounted, setIsMounted] = useState(false);
 
     const { data: routesData } = useQuery({
         queryKey: ["micro-routes", "select"],
@@ -63,10 +61,6 @@ export const FareModal: React.FC<FareModalProps> = ({
     const effectiveFrom = form.watch("effective_from");
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
         if (initialData) {
             form.reset({
                 route_id: initialData.route_id,
@@ -78,19 +72,18 @@ export const FareModal: React.FC<FareModalProps> = ({
         }
     }, [initialData, form, isOpen]);
 
-    if (!isMounted) {
-        return null;
-    }
-
     return (
-        <Modal
+        <FormDialog
             title={initialData ? "Editar Tarifa" : "Crear Tarifa"}
             description={initialData ? "Editar monto y vigencia." : "Definir monto por vuelta de una ruta."}
             isOpen={isOpen}
             onClose={onClose}
+            formId="fare-form"
+            loading={loading}
+            submitLabel={initialData ? "Guardar cambios" : "Crear tarifa"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
+                <form id="fare-form" onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
                     <FormField
                         control={form.control}
                         name="route_id"
@@ -141,17 +134,8 @@ export const FareModal: React.FC<FareModalProps> = ({
                             setDate={(date) => form.setValue("effective_from", date ? date.toISOString() : undefined)}
                         />
                     </FormItem>
-
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {initialData ? "Guardar Cambios" : "Crear"}
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

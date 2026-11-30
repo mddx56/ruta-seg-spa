@@ -18,8 +18,9 @@ export const DatePicker = forwardRef<
   {
     date?: Date
     setDate: (date?: Date) => void
+    className?: string
   }
->(function DatePickerCmp({ date, setDate }, ref) {
+>(function DatePickerCmp({ date, setDate, className }, ref) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -27,7 +28,8 @@ export const DatePicker = forwardRef<
           variant={'outline'}
           className={cn(
             'w-full justify-start text-left font-normal',
-            !date && 'text-muted-foreground'
+            !date && 'text-muted-foreground',
+            className
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />

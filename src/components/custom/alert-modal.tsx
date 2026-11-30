@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Modal } from "./modal";
+import { FormDialog } from "./form-dialog";
 
 interface AlertModalProps {
     isOpen: boolean;
@@ -13,6 +11,7 @@ interface AlertModalProps {
     confirmLabel?: string;
 }
 
+/** Confirmación de una acción delicada: el mismo diálogo de siempre, con el botón en rojo. */
 export const AlertModal: React.FC<AlertModalProps> = ({
     isOpen,
     onClose,
@@ -22,32 +21,16 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     description = "Esta acción no se puede deshacer.",
     cancelLabel = "Cancelar",
     confirmLabel = "Continuar",
-}) => {
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    if (!isMounted) {
-        return null;
-    }
-
-    return (
-        <Modal
-            title={title}
-            description={description}
-            isOpen={isOpen}
-            onClose={onClose}
-        >
-            <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                <Button disabled={loading} variant="outline" onClick={onClose}>
-                    {cancelLabel}
-                </Button>
-                <Button disabled={loading} variant="destructive" onClick={onConfirm}>
-                    {confirmLabel}
-                </Button>
-            </div>
-        </Modal>
-    );
-};
+}) => (
+    <FormDialog
+        title={title}
+        description={description}
+        isOpen={isOpen}
+        onClose={onClose}
+        onConfirm={onConfirm}
+        confirmLabel={confirmLabel}
+        cancelLabel={cancelLabel}
+        loading={loading}
+        destructive
+    />
+);

@@ -2,16 +2,13 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { getRoutes } from "@/services/micro-route-service";
 import { Route } from "@/types/micro";
 import { DataTable } from "./components/data-table";
 import { columns } from "./components/columns";
 import { RouteDetailModal } from "./components/route-detail-modal";
+import { AppHeader } from "@/components/app-header";
 
 export default function MicroRoutesPage() {
     const [open, setOpen] = useState(false);
@@ -29,13 +26,7 @@ export default function MicroRoutesPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

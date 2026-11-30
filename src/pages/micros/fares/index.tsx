@@ -4,11 +4,7 @@ import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { toast } from "react-hot-toast";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
+import { Layout, LayoutBody } from "@/components/custom/layout";
 import { Button } from "@/components/ui/button";
 import {
     getRouteFares,
@@ -23,6 +19,7 @@ import { columns } from "./components/columns";
 import { FareModal } from "./components/fare-modal";
 import { AlertModal } from "@/components/custom/alert-modal";
 import { ApiError } from "@/services/api-client";
+import { AppHeader } from "@/components/app-header";
 
 export default function MicroFaresPage() {
     const [open, setOpen] = useState(false);
@@ -104,13 +101,7 @@ export default function MicroFaresPage() {
 
     return (
         <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+            <AppHeader />
 
             <LayoutBody className="space-y-4">
                 <motion.div

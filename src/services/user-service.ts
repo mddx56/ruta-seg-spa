@@ -1,77 +1,64 @@
 import api from './api';
-import { UserMeResponse } from '@/types/auth';
-import { UserListResponse, UserFormValues, User } from '@/types/schemas';
-import { apiClient } from '@/services/api-client'
+import { apiClient } from '@/services/api-client';
+import type { UserMeResponse } from '@/types/auth';
+import type { Paginated } from '@/types/pagination';
+import type { User, UserFormValues } from '@/types/schemas';
+
+export const USER_ROLES = ['user', 'installer'] as const;
+export type UserRoleFilter = (typeof USER_ROLES)[number];
+
+export interface UserListParams {
+  page?: number;
+  perPage?: number;
+  search?: string;
+  role?: UserRoleFilter;
+  blocked?: boolean;
+  disabled?: boolean;
+  verified?: boolean;
+}
+
+export interface SimpleUser {
+  id: string;
+  name: string;
+  username: string;
+}
+
+type SelfUpdate = Partial<Pick<UserFormValues, 'name' | 'username' | 'telp_number' | 'email' | 'image_url'>>;
 
 export const userService = {
-  /**
-   * Get current authenticated user information
-   */
   async getCurrentUser(): Promise<UserMeResponse> {
     const response = await api.get<UserMeResponse>('/user/me');
     return response.data;
   },
 
-  /**
-   * Get user information by ID
-   */
-  async getUserById(id: string): Promise<User> {
-    return await apiClient.get<User>(`/user/${id}`);
-  },
+  getUserById: (id: string) => apiClient.get<User>(`/user/${id}`),
 
-  /**
-   * Get users list with pagination
-   */
-  async getUsers(page: number = 1, limit: number = 10): Promise<UserListResponse> {
-    const response = await api.get<UserListResponse>(`/user?page=${page}&limit=${limit}`);
-    return response.data;
-  },
+  listUsers: ({ page, perPage, search, role, blocked, disabled, verified }: UserListParams = {}) =>
+    apiClient.paginated<User>('/user', {
+      params: { page, per_page: perPage, search, role, blocked, disabled, verified },
+    }),
 
-  async updateMe(payload: Partial<Pick<UserFormValues, 'name' | 'username' | 'telp_number' | 'email' | 'image_url'>>) {
-    return await apiClient.put<UserMeResponse['data']>('/user/me', payload)
-  },
+  getUsers: (page = 1, perPage = 10): Promise<Paginated<User>> => userService.listUsers({ page, perPage }),
 
-  async changeMyPassword(payload: { current_password: string; new_password: string }) {
-    return await apiClient.put<null>('/user/me/password', payload)
-  },
+  updateMe: (payload: SelfUpdate) => apiClient.put<User>('/user/me', payload),
 
-  async adminResetPassword(userId: string, payload: { new_password: string }) {
-    return await apiClient.put<null>(`/user/${userId}/reset-password`, payload)
-  },
+  changeMyPassword: (payload: { current_password: string; new_password: string }) =>
+    apiClient.put<null>('/user/me/password', payload),
 
-  async setUserBlocked(userId: string, isBlocked: boolean) {
-    return await apiClient.patch<null>(`/user/${userId}/block`, { is_blocked: Boolean(isBlocked) })
-  },
+  adminResetPassword: (userId: string, payload: { new_password: string }) =>
+    apiClient.put<null>(`/user/${userId}/reset-password`, payload),
 
-  /**
-   * Get simplified users list
-   */
-  async getSimpleUsers(): Promise<{ status: boolean, message: string, data: { id: string, name: string, username: string }[] }> {
+  setUserBlocked: (userId: string, isBlocked: boolean) =>
+    apiClient.patch<null>(`/user/${userId}/block`, { is_blocked: isBlocked }),
+
+  async getSimpleUsers(): Promise<{ status: boolean; message: string; data: SimpleUser[] }> {
     const response = await api.get('/user/simple');
     return response.data;
   },
 
-  /**
-   * Create a new user
-   */
-  async createUser(data: UserFormValues): Promise<any> {
-    const response = await api.post('/user', data);
-    return response.data;
-  },
+  createUser: (data: UserFormValues) => apiClient.post<User>('/user', data),
 
-  /**
-   * Update a user
-   */
-  async updateUser(id: string, data: Partial<UserFormValues>): Promise<any> {
-    const response = await api.put(`user/${id}`, data);
-    return response.data;
-  },
+  updateUser: (id: string, data: Partial<UserFormValues>) => apiClient.put<User>(`/user/${id}`, data),
 
-  /**
-   * Change user status (Soft delete / Restore)
-   */
-  async toggleUserStatus(id: string): Promise<any> {
-    const response = await api.patch(`user/${id}/status`);
-    return response.data;
-  }
+  toggleUserStatus: (id: string) => apiClient.patch<User>(`/user/${id}/status`),
 };

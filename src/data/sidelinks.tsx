@@ -35,6 +35,8 @@ import {
   LayoutTemplate,
   KeyRound,
   ListTree,
+  Palette,
+  Layers,
 } from "lucide-react";
 import { JSX } from "react";
 
@@ -47,36 +49,45 @@ export interface NavLink {
 }
 
 export interface SideLink extends NavLink {
+  /** Encabezado del grupo en el menú; los enlaces de una misma sección se muestran juntos. */
+  section?: string;
   sub?: NavLink[];
 }
+
+export const sectionOrder = ["Operación", "Flota", "Negocio", "Sistema"];
 
 export const sidelinks: SideLink[] = [
   {
     title: "Dashboard",
+    section: "Operación",
     label: "",
     href: "/dashboard",
     icon: <Leaf />,
   },
   {
     title: "Monitoreo",
+    section: "Operación",
     label: "",
     href: "/maps",
     icon: <LocateFixed />,
   },
   {
     title: "Historial",
+    section: "Operación",
     label: "",
     href: "/history",
     icon: <History />,
   },
   {
     title: "Posiciones",
+    section: "Operación",
     label: "",
     href: "/positions",
     icon: <MapPinned />,
   },
   {
     title: "Ventas",
+    section: "Negocio",
     label: "",
     href: "/sales",
     icon: <DollarSign />,
@@ -109,24 +120,35 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Usuarios",
+    section: "Negocio",
     label: "",
     href: "/users",
     icon: <Users />,
   },
   {
     title: "Dispositivos",
+    section: "Flota",
     label: "",
     href: "/devices",
     icon: <SatelliteDish />,
   },
   {
     title: "Instalaciones",
+    section: "Flota",
     label: "",
     href: "/device-installations",
     icon: <Wrench />,
   },
   {
+    title: "Mis vehículos",
+    section: "Flota",
+    label: "",
+    href: "/my-vehicles",
+    icon: <Car />,
+  },
+  {
     title: "Gestión Flota",
+    section: "Flota",
     label: "",
     href: "/requests",
     icon: <TruckIcon />,
@@ -150,6 +172,18 @@ export const sidelinks: SideLink[] = [
         icon: <CarTaxiFront />,
       },
       {
+        title: "Subtipos",
+        label: "",
+        href: "/vehicle-subtypes",
+        icon: <Layers />,
+      },
+      {
+        title: "Colores",
+        label: "",
+        href: "/vehicle-colors",
+        icon: <Palette />,
+      },
+      {
         title: "Vehiculos",
         label: "",
         href: "/vehicles",
@@ -159,6 +193,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Micros",
+    section: "Flota",
     label: "",
     href: "/micros/live-map",
     icon: <Bus />,
@@ -209,6 +244,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Alarmas",
+    section: "Operación",
     label: "",
     href: "/alarms",
     icon: <Bell />,
@@ -229,54 +265,63 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Analisis",
+    section: "Operación",
     label: "",
     href: "/analysis",
     icon: <AreaChart />,
   },
   {
     title: "Configuraciones",
+    section: "Sistema",
     label: "",
     href: "/settings",
     icon: <Settings />,
   },
   {
     title: "Log Socket",
+    section: "Sistema",
     label: "",
     href: "/log-socket",
     icon: <Activity />,
   },
   {
     title: "Geocercas",
+    section: "Sistema",
     label: "",
     href: "/geocercas",
     icon: <MapPin />,
   },
   {
     title: "Versión App",
+    section: "Sistema",
     label: "",
     href: "/app-version",
     icon: <Smartphone />,
   },
   {
     title: "Backup",
+    section: "Sistema",
     label: "",
     href: "/backup",
     icon: <Database />,
   },
   {
     title: "Notificaciones",
+    section: "Sistema",
     label: "",
     href: "/notifications",
     icon: <Bell />,
   },
   {
     title: "Empresas",
+    section: "Sistema",
     label: "",
     href: "/tenants",
     icon: <Building2 />,
   },
   {
     title: "Administración",
+    section: "Sistema",
     label: "",
     href: "/iam/roles",
     icon: <ShieldCheck />,

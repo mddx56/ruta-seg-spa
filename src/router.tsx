@@ -4,6 +4,7 @@ import GeneralError from "./pages/errors/general-error";
 import NotFoundError from "./pages/errors/not-fount-error";
 import MaintenanceError from "./pages/errors/maintenance-error";
 import ProtectedRoute from "./components/protected-route";
+import { NuqsAdapter } from "nuqs/adapters/react-router/v6";
 
 const router = createBrowserRouter([
   {
@@ -36,7 +37,9 @@ const router = createBrowserRouter([
     path: "/",
     element: (
       <ProtectedRoute>
-        <AppShell />
+        <NuqsAdapter>
+          <AppShell />
+        </NuqsAdapter>
       </ProtectedRoute>
     ),
     errorElement: <GeneralError />,
@@ -66,13 +69,31 @@ const router = createBrowserRouter([
         }),
       },
       {
+        path: "my-vehicles",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/my-vehicles")).default,
+        }),
+      },
+      {
+        path: "vehicle-subtypes",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/subtypes")).default,
+        }),
+      },
+      {
+        path: "vehicle-colors",
+        lazy: async () => ({
+          Component: (await import("./pages/vehicles/colors")).default,
+        }),
+      },
+      {
         path: "models",
         lazy: async () => ({
           Component: (await import("./pages/vehicles/model")).default,
         }),
       },
       {
-        path: "vehicles",
+        path: "vehicles/:id?",
         lazy: async () => ({
           Component: (await import("./pages/vehicles/vehicles")).default,
         }),
@@ -84,7 +105,7 @@ const router = createBrowserRouter([
         }),
       },
       {
-        path: "users",
+        path: "users/:id?",
         lazy: async () => ({
           Component: (await import("./pages/users")).default,
         }),

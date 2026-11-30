@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Modal } from '@/components/custom/modal';
-import { Button } from '@/components/ui/button';
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -67,14 +66,17 @@ export function TypeModal({ isOpen, onClose, onConfirm, loading, initialData }: 
     });
 
   return (
-    <Modal
+    <FormDialog
       title={isEdit ? 'Editar tipo de notificación' : 'Nuevo tipo de notificación'}
       description={isEdit ? `Código: ${initialData?.code}` : 'El código es lo que usa el sistema para emitir el aviso.'}
       isOpen={isOpen}
       onClose={onClose}
+      formId="notification-type-form"
+      loading={loading}
+      submitLabel={isEdit ? 'Guardar cambios' : 'Crear tipo'}
     >
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form id="notification-type-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
             control={form.control}
             name="code"
@@ -169,17 +171,8 @@ export function TypeModal({ isOpen, onClose, onConfirm, loading, initialData }: 
               </FormItem>
             )}
           />
-
-          <div className="flex w-full items-center justify-end space-x-2 pt-4">
-            <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-              Cancelar
-            </Button>
-            <Button disabled={loading} type="submit">
-              {isEdit ? 'Guardar cambios' : 'Crear'}
-            </Button>
-          </div>
         </form>
       </Form>
-    </Modal>
+    </FormDialog>
   );
 }

@@ -1,14 +1,22 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useForm, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Button } from '@/components/custom/button';
+import { FormDialog } from '@/components/custom/form-dialog';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { GeocercaMap } from './geocerca-map';
 import { geocercaSchema, GeocercaFormValues } from '../data/schema';
 import { Geocerca } from '@/services/geocerca-service';
+
+const FORM_ID = 'geocerca-form';
+
+interface DrawEvent {
+    features?: Array<{
+        geometry: { type: string; coordinates: unknown };
+        properties?: { isCircle?: boolean; radiusInKm: number };
+    }>;
+}
 
 interface GeocercaModalProps {
     isOpen: boolean;
@@ -58,7 +66,7 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
         }
     }, [isOpen, initialData, initialCoordinates, form]);
 
-    const handleMapCreated = (e: any) => {
+    const handleMapCreated = (e: DrawEvent) => {
         const features = e.features;
         if (features && features.length > 0) {
             const feature = features[0];
@@ -76,7 +84,7 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
         }
     };
 
-    const handleMapEdited = (e: any) => {
+    const handleMapEdited = (e: DrawEvent) => {
         const features = e.features;
         if (features && features.length > 0) {
             const feature = features[0];
@@ -97,26 +105,25 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
     };
 
     const handleSubmit = (data: GeocercaFormValues) => {
-        console.log('Form data:', data);
         onSubmit(data);
         onClose();
     };
 
     return (
-        <Dialog open={isOpen} onOpenChange={onClose} >
-            <DialogContent className="max-w-4xl w-full h-[90vh] flex flex-col p-0 gap-0 sm:max-w-[90vw] md:max-w-4xl">
-                <DialogHeader className="px-6 py-4 border-b">
-                    <DialogTitle>{initialData ? 'Editar Geocerca' : 'Nueva Geocerca'}</DialogTitle>
-                    <DialogDescription>
-                        {initialData ? 'Modifique los detalles de la geocerca existente.' : 'Complete el formulario para crear una nueva geocerca.'}
-                    </DialogDescription>
-                </DialogHeader>
-
-                <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
-                    {/* Form Side */}
-                    <div className="w-full md:w-1/3 overflow-y-auto p-6 border-b md:border-b-0 md:border-r order-2 md:order-1">
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+        <FormDialog
+            title={initialData ? 'Editar Geocerca' : 'Nueva Geocerca'}
+            description={initialData ? 'Modifique los detalles de la geocerca existente.' : 'Complete el formulario para crear una nueva geocerca.'}
+            isOpen={isOpen}
+            onClose={onClose}
+            size="xl"
+            formId={FORM_ID}
+            submitLabel="Guardar"
+            flush
+        >
+            <div className="flex h-[65vh] flex-col md:flex-row">
+                <div className="order-2 w-full overflow-y-auto border-b p-6 md:order-1 md:w-1/3 md:border-b-0 md:border-r">
+                    <Form {...form}>
+                        <form id={FORM_ID} onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
                                 <FormField
                                     control={form.control}
                                     name="name"
@@ -145,7 +152,6 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
                                     )}
                                 />
 
-                                {/* Hidden fields for coordinates, type, and radius */}
                                 <FormField
                                     control={form.control}
                                     name="coordinates"
@@ -162,7 +168,6 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
                                     )}
                                 />
 
-                                {/* Mock Selects for Alarms and Devices */}
                                 <FormItem>
                                     <FormLabel>Alarmas</FormLabel>
                                     <Select disabled>
@@ -192,26 +197,19 @@ export function GeocercaModal({ isOpen, onClose, onSubmit, initialData }: Geocer
                                         <p className="text-sm font-medium">Radio: {Math.round(radius)} metros</p>
                                     </div>
                                 )}
-                            </form>
-                        </Form>
-                    </div>
-
-                    {/* Map Side */}
-                    <div className="w-full md:w-2/3 h-[300px] md:h-full relative order-1 md:order-2 bg-muted/20">
-                        <GeocercaMap
-                            onCreated={handleMapCreated}
-                            onEdited={handleMapEdited}
-                            onDeleted={handleMapDeleted}
-                            initialData={initialData?.coordinates}
-                        />
-                    </div>
+                        </form>
+                    </Form>
                 </div>
 
-                <DialogFooter className="px-6 py-4 border-t">
-                    <Button variant="outline" onClick={onClose}>Cancelar</Button>
-                    <Button onClick={form.handleSubmit(handleSubmit)}>Guardar</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog >
+                <div className="relative order-1 h-[300px] w-full bg-muted/20 md:order-2 md:h-full md:w-2/3">
+                    <GeocercaMap
+                        onCreated={handleMapCreated}
+                        onEdited={handleMapEdited}
+                        onDeleted={handleMapDeleted}
+                        initialData={initialData?.coordinates}
+                    />
+                </div>
+            </div>
+        </FormDialog>
     );
 }

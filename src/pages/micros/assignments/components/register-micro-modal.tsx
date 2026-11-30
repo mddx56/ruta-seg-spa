@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { AlertTriangle, Check, ChevronsUpDown } from "lucide-react";
-import { Modal } from "@/components/custom/modal";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -43,7 +43,6 @@ interface RegisterMicroModalProps {
 }
 
 export const RegisterMicroModal: React.FC<RegisterMicroModalProps> = ({ isOpen, onClose }) => {
-    const [isMounted, setIsMounted] = useState(false);
     const [assignRoute, setAssignRoute] = useState(false);
     const [openUser, setOpenUser] = useState(false);
     const [searchUser, setSearchUser] = useState("");
@@ -106,10 +105,6 @@ export const RegisterMicroModal: React.FC<RegisterMicroModalProps> = ({ isOpen, 
     });
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
         if (!isOpen) {
             form.reset({
                 placa: "",
@@ -166,19 +161,19 @@ export const RegisterMicroModal: React.FC<RegisterMicroModalProps> = ({ isOpen, 
         registerMutation.mutate(data);
     };
 
-    if (!isMounted) {
-        return null;
-    }
-
     const loading = registerMutation.isPending;
 
     return (
-        <Modal
+        <FormDialog
             title="Registrar Micro"
             description="Crea el vehículo (y su modelo si hace falta) y opcionalmente lo asigna a una ruta."
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-3xl"
+            size="lg"
+            formId="register-micro-form"
+            loading={loading}
+            submitLabel="Registrar micro"
+            submitDisabled={!busType}
         >
             {!busType && (
                 <div className="flex items-center justify-between gap-4 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 mb-4">
@@ -198,7 +193,7 @@ export const RegisterMicroModal: React.FC<RegisterMicroModalProps> = ({ isOpen, 
             )}
 
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form id="register-micro-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <FormField
                             control={form.control}
@@ -430,17 +425,8 @@ export const RegisterMicroModal: React.FC<RegisterMicroModalProps> = ({ isOpen, 
                             />
                         </div>
                     )}
-
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading || !busType} type="submit">
-                            Registrar Micro
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

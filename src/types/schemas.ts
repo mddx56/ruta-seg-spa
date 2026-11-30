@@ -41,7 +41,6 @@ export const userSchema = z.object({
         .string()
         .min(5, { message: 'Telefono es requerido. minimo 5 caracteres.' })
         .regex(/^\d{1,8}$/, { message: 'Teléfono: solo números (máx 8).' }),
-    role: z.string().min(2, { message: 'Role es requerido. minimo 2 caracteres.' }),
     image_url: z.string().optional(),
     password: z.string().min(4, { message: 'Contraseña debe tener al menos 4 caracteres.' }).optional(),
 })
@@ -60,6 +59,8 @@ export interface User {
     is_verified: boolean;
     is_blocked?: boolean;
     status?: boolean;
+    created_at?: string;
+    updated_at?: string;
 }
 
 export interface UserResponse {
@@ -134,50 +135,6 @@ export const deviceUninstallSchema = z.object({
 
 export type DeviceInstallationFormValues = z.infer<typeof deviceInstallationSchema>
 export type DeviceUninstallFormValues = z.infer<typeof deviceUninstallSchema>
-
-export interface DeviceInstallation {
-    installation_id: string;
-    imei: string;
-    chasis: string | null;
-    installed_at: string;
-    removed_at?: string;
-    install_reason?: string;
-    removal_reason?: string;
-    status: boolean;
-    created_at: string;
-    updated_at: string;
-    created_by: {
-        id: string;
-        nombre: string;
-    };
-    vehicle: {
-        id: string;
-        placa: string;
-        description: string;
-        year: number;
-        chasis?: string | null;
-        user_id: string;
-        model_id: string;
-        km_liter?: number;
-        color?: string;
-        created_at: string;
-        updated_at: string;
-        status: boolean;
-    };
-}
-
-export interface DeviceInstallationListResponse {
-    code: number;
-    status: string;
-    message: string;
-    data: DeviceInstallation[];
-    pagination: {
-        page: number;
-        per_page: number;
-        max_page: number;
-        total: number;
-    };
-}
 
 // Device Full Detail Response (IMEI Full)
 export interface DeviceFullInfo extends Device {

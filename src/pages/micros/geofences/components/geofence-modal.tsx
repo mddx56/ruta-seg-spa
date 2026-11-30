@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import {
     Form,
     FormControl,
@@ -37,7 +36,6 @@ export const GeofenceModal: React.FC<GeofenceModalProps> = ({
     loading,
     initialData,
 }) => {
-    const [isMounted, setIsMounted] = useState(false);
 
     const form = useForm<GeofenceFormValues>({
         resolver: zodResolver(geofenceSchema) as any,
@@ -58,10 +56,6 @@ export const GeofenceModal: React.FC<GeofenceModalProps> = ({
     const watchedPoints = form.watch("points");
 
     useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
         if (initialData) {
             form.reset({
                 name: initialData.name,
@@ -74,20 +68,19 @@ export const GeofenceModal: React.FC<GeofenceModalProps> = ({
         }
     }, [initialData, form, isOpen]);
 
-    if (!isMounted) {
-        return null;
-    }
-
     return (
-        <Modal
+        <FormDialog
             title={initialData ? "Editar Geocerca" : "Crear Geocerca"}
             description={initialData ? "Editar detalles y forma." : "Definir una nueva geocerca de checkpoint."}
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-4xl"
+            size="lg"
+            formId="geofence-form"
+            loading={loading}
+            submitLabel={initialData ? "Guardar cambios" : "Crear geocerca"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
+                <form id="geofence-form" onSubmit={form.handleSubmit(onConfirm)} className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <FormField
                             control={form.control}
@@ -152,17 +145,8 @@ export const GeofenceModal: React.FC<GeofenceModalProps> = ({
                             <p className="text-sm text-destructive mt-1">Dibuje la geocerca en el mapa.</p>
                         )}
                     </div>
-
-                    <div className="pt-6 space-x-2 flex items-center justify-end w-full">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {initialData ? "Guardar Cambios" : "Crear"}
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 };

@@ -1,167 +1,144 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion } from "motion/react";
-import { Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Plus, Car } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { Layout, LayoutBody, LayoutHeader } from "@/components/custom/layout";
-import { TopNav } from "@/components/top-nav";
-import { UserNav } from "@/components/user-nav";
-import ThemeSwitch from "@/components/theme-switch";
-import topNav from "@/data/top-nav";
-import { Button } from "@/components/ui/button";
-import {
-    getVehicleTypes,
-    createVehicleType,
-    updateVehicleType,
-    deleteVehicleType,
-} from "@/services/vehicletype-service";
-import { TypeVehicle, TypeVehicleFormValues } from "@/types/schemas";
-import { DataTable } from "./components/data-table";
-import { columns } from "./components/columns";
-import { VehicleTypeModal } from "./components/vehicle-type-modal";
 import { AlertModal } from "@/components/custom/alert-modal";
-import { toast } from "react-hot-toast";
+import { ClientCollection } from "@/components/data-view/client-collection";
+import { ColumnVisibility } from "@/components/data-view/column-visibility";
+import { DataPage } from "@/components/data-view/data-page";
+import { EmptyState } from "@/components/data-view/empty-state";
+import { RowMenu } from "@/components/data-view/row-menu";
+import { SimpleToolbar } from "@/components/data-view/simple-toolbar";
+import { SortableHeader } from "@/components/data-view/sortable-header";
+import { useViewMode } from "@/components/data-view/use-view-mode";
+import { Button } from "@/components/ui/button";
+import { useCatalogCrud } from "@/hooks/use-catalog-crud";
+import { createVehicleType, deleteVehicleType, getVehicleTypes, updateVehicleType } from "@/services/vehicletype-service";
+import type { TypeVehicle, TypeVehicleFormValues } from "@/types/schemas";
+import { VehicleTypeCard, VehicleTypeCardSkeleton, vehicleTypeMenuItems, type VehicleTypeActions } from "./components/vehicle-type-card";
+import { VehicleTypeFormDialog } from "./components/vehicle-type-form-dialog";
+
+type Dialog = { type: "form"; vehicleType?: TypeVehicle } | { type: "delete"; vehicleType: TypeVehicle } | null;
 
 export default function VehicleTypesPage() {
-    const [open, setOpen] = useState(false);
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const [selectedVehicleType, setSelectedVehicleType] = useState<TypeVehicle | null>(null);
+    const [search, setSearch] = useState("");
+    const [mode, setMode] = useViewMode("vehicle-types", "lista");
+    const [dialog, setDialog] = useState<Dialog>(null);
 
-
-    const queryClient = useQueryClient();
-
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isFetching, refetch } = useQuery({ queryKey: ["vehicleTypes"], queryFn: getVehicleTypes });
+    const { save, destroy } = useCatalogCrud<TypeVehicleFormValues, TypeVehicle>({
         queryKey: ["vehicleTypes"],
-        queryFn: getVehicleTypes,
+        create: createVehicleType,
+        update: updateVehicleType,
+        remove: deleteVehicleType,
+        messages: { created: "Tipo de vehículo creado.", updated: "Tipo de vehículo actualizado.", removed: "Tipo de vehículo eliminado." },
     });
 
-    const createMutation = useMutation({
-        mutationFn: (data: TypeVehicleFormValues) => createVehicleType(data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicleTypes"] });
-            setOpen(false);
-            toast.success("Tipo de vehículo creado correctamente.");
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || "Algo salió mal.");
-        },
-    });
+    const closeDialog = () => setDialog(null);
 
-    const updateMutation = useMutation({
-        mutationFn: ({ id, data }: { id: string; data: TypeVehicleFormValues }) =>
-            updateVehicleType(id, data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicleTypes"] });
-            setOpen(false);
-            setSelectedVehicleType(null);
-            toast.success("Tipo de vehículo actualizado correctamente.");
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || "Algo salió mal.");
-        },
-    });
+    const actions = useMemo<VehicleTypeActions>(
+        () => ({
+            onEdit: (vehicleType) => setDialog({ type: "form", vehicleType }),
+            onDelete: (vehicleType) => setDialog({ type: "delete", vehicleType }),
+        }),
+        [],
+    );
 
-    const deleteMutation = useMutation({
-        mutationFn: (id: string) => deleteVehicleType(id),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["vehicleTypes"] });
-            setDeleteOpen(false);
-            setSelectedVehicleType(null);
-            toast.success("Tipo de vehículo eliminado correctamente.");
-        },
-        onError: (error: any) => {
-            toast.error(error?.response?.data?.message || "Algo salió mal.");
-        },
-    });
+    const columns = useMemo<ColumnDef<TypeVehicle>[]>(
+        () => [
+            {
+                accessorKey: "name",
+                header: ({ column }) => <SortableHeader column={column} title="Nombre" />,
+                cell: ({ row }) => <span className="font-medium uppercase">{row.original.name}</span>,
+                enableHiding: false,
+            },
+            {
+                id: "actions",
+                header: ({ table }) => <ColumnVisibility table={table} />,
+                cell: ({ row }) => <RowMenu items={vehicleTypeMenuItems(row.original, actions)} />,
+                enableHiding: false,
+                enableSorting: false,
+                meta: { className: "w-[70px]" },
+            },
+        ],
+        [actions],
+    );
 
-    const onEdit = (vehicleType: TypeVehicle) => {
-        setSelectedVehicleType(vehicleType);
-        setOpen(true);
-    };
-
-    const onDelete = (vehicleType: TypeVehicle) => {
-        setSelectedVehicleType(vehicleType);
-        setDeleteOpen(true);
-    };
-
-    const onSubmit = (data: TypeVehicleFormValues) => {
-        if (selectedVehicleType) {
-            updateMutation.mutate({ id: selectedVehicleType.id, data });
-        } else {
-            createMutation.mutate(data);
-        }
-    };
-
-    const onDeleteConfirm = () => {
-        if (selectedVehicleType) {
-            deleteMutation.mutate(selectedVehicleType.id);
-        }
-    };
+    const hasSearch = search.trim() !== "";
+    const formVehicleType = dialog?.type === "form" ? dialog.vehicleType : undefined;
+    const deletingVehicleType = dialog?.type === "delete" ? dialog.vehicleType : undefined;
 
     return (
-        <Layout>
-            <LayoutHeader>
-                <TopNav links={topNav} />
-                <div className="ml-auto flex items-center space-x-4">
-                    <ThemeSwitch />
-                    <UserNav />
-                </div>
-            </LayoutHeader>
+        <DataPage title="Tipos de vehículo" description="Clasificación de los vehículos registrados.">
+            <SimpleToolbar
+                search={search}
+                onSearch={setSearch}
+                searchPlaceholder="Buscar tipo de vehículo"
+                searchLabel="Buscar tipos de vehículo"
+                total={data?.data.length}
+                singular="tipo"
+                plural="tipos"
+                mode={mode}
+                onModeChange={setMode}
+                addLabel="Agregar tipo"
+                onAdd={() => setDialog({ type: "form" })}
+                onRefresh={() => refetch()}
+                isRefreshing={isFetching}
+            />
 
-            <LayoutBody className="space-y-4">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="flex items-center justify-between space-y-2"
-                >
-                    <h2 className="text-3xl font-bold tracking-tight">Tipos de Vehículo</h2>
-                    <div className="flex items-center space-x-2">
-                        <Button onClick={() => { setSelectedVehicleType(null); setOpen(true); }}>
-                            <Plus className="mr-2 h-4 w-4" /> Agregar
-                        </Button>
-                    </div>
-                </motion.div>
+            <ClientCollection
+                tableId="vehicle-types"
+                data={data?.data}
+                columns={columns}
+                getRowId={(vehicleType) => vehicleType.id}
+                mode={mode}
+                isLoading={isLoading}
+                isFetching={isFetching}
+                search={search}
+                searchText={(vehicleType) => vehicleType.name}
+                renderCard={(vehicleType) => <VehicleTypeCard vehicleType={vehicleType} actions={actions} />}
+                cardSkeleton={<VehicleTypeCardSkeleton />}
+                empty={
+                    <EmptyState
+                        icon={Car}
+                        title={hasSearch ? "Ningún tipo coincide" : "Todavía no hay tipos de vehículo"}
+                        description={hasSearch ? "Prueba con otra búsqueda." : "Agrega la primera para empezar."}
+                        action={
+                            hasSearch ? (
+                                <Button variant="outline" onClick={() => setSearch("")}>
+                                    Limpiar búsqueda
+                                </Button>
+                            ) : (
+                                <Button onClick={() => setDialog({ type: "form" })}>
+                                    <Plus className="mr-2 h-4 w-4" /> Agregar tipo
+                                </Button>
+                            )
+                        }
+                    />
+                }
+            />
 
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.2, duration: 0.5 }}
-                    className="h-full flex-1 flex-col space-y-8 md:flex"
-                >
-                    {isLoading ? (
-                        <div className="flex items-center justify-center h-64">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                        </div>
-                    ) : (
-                        <DataTable
-                            columns={columns(onEdit, onDelete)}
-                            data={data?.data || []}
-                        />
-                    )}
-                </motion.div>
+            <VehicleTypeFormDialog
+                isOpen={dialog?.type === "form"}
+                onClose={closeDialog}
+                vehicleType={formVehicleType}
+                loading={save.isPending}
+                onConfirm={async (values) => {
+                    await save.mutateAsync({ item: formVehicleType, values });
+                    closeDialog();
+                }}
+            />
 
-                <VehicleTypeModal
-                    isOpen={open}
-                    onClose={() => {
-                        setOpen(false);
-                        setSelectedVehicleType(null);
-                    }}
-                    onConfirm={onSubmit}
-                    loading={createMutation.isPending || updateMutation.isPending}
-                    initialData={selectedVehicleType}
-                />
-
-                <AlertModal
-                    isOpen={deleteOpen}
-                    onClose={() => {
-                        setDeleteOpen(false);
-                        setSelectedVehicleType(null);
-                    }}
-                    onConfirm={onDeleteConfirm}
-                    loading={deleteMutation.isPending}
-                />
-            </LayoutBody>
-        </Layout>
+            <AlertModal
+                isOpen={dialog?.type === "delete"}
+                onClose={closeDialog}
+                onConfirm={() => deletingVehicleType && destroy.mutate(deletingVehicleType, { onSettled: closeDialog })}
+                loading={destroy.isPending}
+                title="¿Eliminar tipo de vehículo?"
+                description={`¿Seguro que deseas eliminar el tipo ${deletingVehicleType?.name ?? ""}?`}
+                confirmLabel="Eliminar"
+            />
+        </DataPage>
     );
 }

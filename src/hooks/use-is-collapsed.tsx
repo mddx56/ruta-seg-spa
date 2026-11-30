@@ -1,29 +1,21 @@
-import { useEffect } from 'react'
-import useLocalStorage from './use-local-storage'
+import { useEffect, useState } from 'react'
 
+import { usePreferences } from '@/stores/preferences-store'
+
+const MOBILE_QUERY = '(max-width: 767px)'
+
+/** En el celular el menú nunca está colapsado, pero eso no borra lo que la persona eligió en el escritorio. */
 export default function useIsCollapsed() {
-    const [isCollapsed, setIsCollapsed] = useLocalStorage({
-        key: 'collapsed-sidebar',
-        defaultValue: false,
-    })
+    const preferred = usePreferences((state) => state.sidebarCollapsed)
+    const setPreferred = usePreferences((state) => state.setSidebarCollapsed)
+    const [isMobile, setIsMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches)
 
     useEffect(() => {
-        const handleResize = () => {
-            // Update isCollapsed based on window.innerWidth
-            setIsCollapsed(window.innerWidth < 768 ? false : isCollapsed)
-        }
+        const query = window.matchMedia(MOBILE_QUERY)
+        const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches)
+        query.addEventListener('change', onChange)
+        return () => query.removeEventListener('change', onChange)
+    }, [])
 
-        // Initial setup
-        handleResize()
-
-        // Add event listener for window resize
-        window.addEventListener('resize', handleResize)
-
-        // Cleanup event listener on component unmount
-        return () => {
-            window.removeEventListener('resize', handleResize)
-        }
-    }, [isCollapsed, setIsCollapsed])
-
-    return [isCollapsed, setIsCollapsed] as const
+    return [preferred && !isMobile, setPreferred] as const
 }

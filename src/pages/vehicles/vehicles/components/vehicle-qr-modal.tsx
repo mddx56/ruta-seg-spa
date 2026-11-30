@@ -3,8 +3,9 @@ import QRCode from "qrcode";
 import { jsPDF } from "jspdf";
 
 import { Vehicle } from "@/types/vehicles";
-import { Modal } from "@/components/custom/modal";
+import { FormDialog } from "@/components/custom/form-dialog";
 import { Button } from "@/components/ui/button";
+import { useTenantBrand } from "@/hooks/use-tenant-branding";
 
 interface VehicleQrModalProps {
     isOpen: boolean;
@@ -19,6 +20,7 @@ export const VehicleQrModal: React.FC<VehicleQrModalProps> = ({
 }) => {
     const [qrDataUrl, setQrDataUrl] = useState<string>("");
     const [loading, setLoading] = useState(false);
+    const { logo } = useTenantBrand();
     const chasis = vehicle?.chasis || "";
     const qrCodeValue = chasis ? `V-${chasis}` : "";
 
@@ -59,7 +61,7 @@ export const VehicleQrModal: React.FC<VehicleQrModalProps> = ({
 
                 // Dibujar el Logo Vian
                 const imgLogo = new Image();
-                imgLogo.src = "/logort.png";
+                imgLogo.src = logo;
                 // Esperamos a que cargue el logo
                 await new Promise((resolve, reject) => {
                     imgLogo.onload = resolve;
@@ -165,12 +167,24 @@ export const VehicleQrModal: React.FC<VehicleQrModalProps> = ({
     };
 
     return (
-        <Modal
+        <FormDialog
             title="Código QR del Vehículo"
             description="QR generado con el chasis (VIN) del vehículo."
             isOpen={isOpen}
             onClose={onClose}
-            className="sm:max-w-md"
+            footer={
+                <>
+                    <Button variant="outline" onClick={onClose}>
+                        Cerrar
+                    </Button>
+                    <Button onClick={handleDownloadPng} disabled={!chasis || !qrDataUrl}>
+                        Descargar PNG
+                    </Button>
+                    <Button onClick={handleDownloadPdf} disabled={!chasis || !qrDataUrl}>
+                        Descargar PDF
+                    </Button>
+                </>
+            }
         >
             <div className="space-y-4">
                 {!chasis && (
@@ -181,35 +195,14 @@ export const VehicleQrModal: React.FC<VehicleQrModalProps> = ({
 
                 <div className="flex flex-col items-center gap-2">
                     {qrDataUrl ? (
-                         <img 
-                             src={qrDataUrl} 
-                             alt="QR Code" 
-                             className="border rounded-lg bg-white" 
-                             width={256} 
-                             height={256} 
-                         />
+                        <img src={qrDataUrl} alt="QR Code" className="rounded-lg border bg-white" width={256} height={256} />
                     ) : (
-                         <div 
-                             className="border rounded-lg bg-white flex items-center justify-center text-sm text-gray-500"
-                             style={{ width: 256, height: 256 }}
-                         >
-                             {loading ? "Cargando..." : "No disponible"}
-                         </div>
+                        <div className="flex items-center justify-center rounded-lg border bg-white text-sm text-gray-500" style={{ width: 256, height: 256 }}>
+                            {loading ? "Cargando..." : "No disponible"}
+                        </div>
                     )}
                 </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" onClick={onClose}>
-                        Cerrar
-                    </Button>
-                    <Button onClick={handleDownloadPng} disabled={!chasis || !qrDataUrl}>
-                        Descargar PNG
-                    </Button>
-                    <Button onClick={handleDownloadPdf} disabled={!chasis || !qrDataUrl}>
-                        Descargar PDF
-                    </Button>
-                </div>
             </div>
-        </Modal>
+        </FormDialog>
     );
 };

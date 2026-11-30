@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Modal } from "@/components/custom/modal";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/custom/form-dialog";
 import {
     Form,
     FormControl,
@@ -151,15 +150,18 @@ export function TenantModal({ isOpen, onClose, onConfirm, loading, initialData }
     );
 
     return (
-        <Modal
+        <FormDialog
             title={isEdit ? "Editar empresa" : "Nueva empresa"}
             description={isEdit ? `Slug: ${initialData?.slug}` : "Alta de una empresa en la plataforma."}
             isOpen={isOpen}
             onClose={onClose}
-            className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+            size="md"
+            formId="tenant-form"
+            loading={loading}
+            submitLabel={isEdit ? "Guardar cambios" : "Crear empresa"}
         >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form id="tenant-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                         {textField("slug", "Slug", {
                             placeholder: "vian",
@@ -192,17 +194,8 @@ export function TenantModal({ isOpen, onClose, onConfirm, loading, initialData }
                         {textField("primary_color", "Color primario", { placeholder: "#0F766E" })}
                         {textField("secondary_color", "Color secundario", { placeholder: "#F59E0B" })}
                     </div>
-
-                    <div className="flex w-full items-center justify-end space-x-2 pt-4">
-                        <Button disabled={loading} variant="outline" onClick={onClose} type="button">
-                            Cancelar
-                        </Button>
-                        <Button disabled={loading} type="submit">
-                            {isEdit ? "Guardar cambios" : "Crear"}
-                        </Button>
-                    </div>
                 </form>
             </Form>
-        </Modal>
+        </FormDialog>
     );
 }

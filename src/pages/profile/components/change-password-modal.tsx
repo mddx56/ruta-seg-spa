@@ -1,125 +1,95 @@
-import { useEffect, useState } from 'react'
-import { z } from 'zod'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
-import { Modal } from '@/components/custom/modal'
-import { Button } from '@/components/custom/button'
-import { PasswordInput } from '@/components/custom/password-input'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
+import { PasswordField } from "@/components/common/password-field";
+import { PasswordStrength } from "@/components/common/password-strength";
+import { FormDialog } from "@/components/custom/form-dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
-const schema = z.object({
-  current_password: z
-    .string()
-    .min(4, 'Mínimo 4 caracteres')
-    .max(10, 'Máximo 10 caracteres'),
-  new_password: z
-    .string()
-    .min(4, 'Mínimo 4 caracteres')
-    .max(10, 'Máximo 10 caracteres'),
-})
+const passwordRule = z.string().min(4, "Mínimo 4 caracteres").max(10, "Máximo 10 caracteres");
 
-export type ChangePasswordPayload = z.infer<typeof schema>
+const schema = z
+    .object({ current_password: passwordRule, new_password: passwordRule, confirm_password: z.string() })
+    .refine((values) => values.new_password === values.confirm_password, {
+        path: ["confirm_password"],
+        message: "Las contraseñas no coinciden.",
+    });
 
-export function ChangePasswordModal({
-  isOpen,
-  onClose,
-  loading,
-  onConfirm,
-}: {
-  isOpen: boolean
-  onClose: () => void
-  loading: boolean
-  onConfirm: (payload: ChangePasswordPayload) => Promise<void> | void
-}) {
-  const [isMounted, setIsMounted] = useState(false)
+type ChangePasswordForm = z.infer<typeof schema>;
+export type ChangePasswordPayload = Pick<ChangePasswordForm, "current_password" | "new_password">;
 
-  const form = useForm<ChangePasswordPayload>({
-    resolver: zodResolver(schema) as any,
-    defaultValues: { current_password: '', new_password: '' },
-  })
+const EMPTY: ChangePasswordForm = { current_password: "", new_password: "", confirm_password: "" };
 
-  useEffect(() => setIsMounted(true), [])
-
-  useEffect(() => {
-    if (!isOpen) {
-      form.reset({ current_password: '', new_password: '' })
-    }
-  }, [isOpen, form])
-
-  if (!isMounted) return null
-
-  return (
-    <Modal
-      title="Cambiar mi contraseña"
-      description="Ingresa tu contraseña actual y la nueva."
-      isOpen={isOpen}
-      onClose={onClose}
-      className="sm:max-w-md"
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(async (values) => {
-            await onConfirm(values)
-          })}
-          className="space-y-4"
-        >
-          <FormField
-            control={form.control}
-            name="current_password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Contraseña actual</FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    disabled={loading}
-                    maxLength={10}
-                    {...field}
-                    onChange={(e) => field.onChange(e.target.value.slice(0, 10))}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="new_password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nueva contraseña</FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    disabled={loading}
-                    maxLength={10}
-                    {...field}
-                    onChange={(e) => field.onChange(e.target.value.slice(0, 10))}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={loading}>
-              Guardar
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </Modal>
-  )
+interface ChangePasswordModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    loading: boolean;
+    onConfirm: (payload: ChangePasswordPayload) => void;
 }
 
+export function ChangePasswordModal({ isOpen, onClose, loading, onConfirm }: ChangePasswordModalProps) {
+    const form = useForm<ChangePasswordForm>({ resolver: zodResolver(schema), defaultValues: EMPTY });
+
+    useEffect(() => {
+        if (!isOpen) form.reset(EMPTY);
+    }, [isOpen, form]);
+
+    return (
+        <FormDialog
+            title="Cambiar contraseña"
+            description="Ingresa tu contraseña actual y la nueva."
+            isOpen={isOpen}
+            onClose={onClose}
+            formId="change-password-form"
+            loading={loading}
+            submitLabel="Actualizar contraseña"
+        >
+            <Form {...form}>
+                <form id="change-password-form" onSubmit={form.handleSubmit(({ current_password, new_password }) => onConfirm({ current_password, new_password }))} className="space-y-4">
+                    <FormField
+                        control={form.control}
+                        name="current_password"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Contraseña actual</FormLabel>
+                                <FormControl>
+                                    <PasswordField disabled={loading} maxLength={10} autoComplete="current-password" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="new_password"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nueva contraseña</FormLabel>
+                                <FormControl>
+                                    <PasswordField disabled={loading} maxLength={10} autoComplete="new-password" {...field} />
+                                </FormControl>
+                                <PasswordStrength password={field.value} />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="confirm_password"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Repite la nueva contraseña</FormLabel>
+                                <FormControl>
+                                    <PasswordField disabled={loading} maxLength={10} autoComplete="new-password" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </form>
+            </Form>
+        </FormDialog>
+    );
+}
