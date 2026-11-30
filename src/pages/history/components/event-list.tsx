@@ -2,10 +2,23 @@ import { useState, useEffect, useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/custom/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { TimelineEvent, TripData } from '@/types/route-history';
+import { AddressText } from '@/components/common/address-text';
+import { LocationMenu } from '@/components/common/location-menu';
+import type { GeoPoint } from '@/lib/google-maps';
+import { StopData, TimelineEvent, TripData } from '@/types/route-history';
 import { ChevronDown, ChevronUp, PlayCircle, PauseCircle, Moon, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+
+/** Dónde ocurrió: la parada, o el inicio del viaje. */
+function eventPoint(event: TimelineEvent): GeoPoint | null {
+    if (event.type === 'stop') {
+        const stop = event.data as StopData;
+        return { latitude: stop.latitude, longitude: stop.longitude };
+    }
+    const first = (event.data as TripData).points?.[0];
+    return event.type === 'trip' && first ? { latitude: first.latitude, longitude: first.longitude } : null;
+}
 
 interface EventListProps {
     events: TimelineEvent[];
@@ -173,7 +186,18 @@ export function EventList({ events, onEventClick, currentEventIndex }: EventList
                                                 Max: {(e.data as TripData).max_speed} km/h
                                             </div>
                                         )}
+                                        {e.type === 'stop' && (
+                                            <AddressText
+                                                point={{ latitude: (e.data as StopData).latitude, longitude: (e.data as StopData).longitude }}
+                                                known={(e.data as StopData).address}
+                                            />
+                                        )}
                                     </div>
+                                    {eventPoint(e) && (
+                                        <div onClick={(click) => click.stopPropagation()}>
+                                            <LocationMenu point={eventPoint(e) as GeoPoint} label={getTitle(e)} />
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>

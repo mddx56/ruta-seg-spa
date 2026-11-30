@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { CheckCheck, MapPin } from 'lucide-react'
 
+import { locationMenuItems } from '@/components/common/location-actions'
 import type { RowMenuItem } from '@/components/data-view/row-menu'
 import { Badge } from '@/components/ui/badge'
 import type { AlarmEvent } from '@/types/alarm-events'
@@ -15,6 +16,7 @@ export function eventMenuItems(event: AlarmEvent, actions: EventActions): RowMen
     return [
         { label: 'Ver en el mapa', icon: MapPin, onSelect: () => actions.onLocate(event) },
         { label: 'Marcar como resuelto', icon: CheckCheck, onSelect: () => actions.onResolve(event), hidden: event.is_resolved },
+        ...locationMenuItems({ latitude: event.latitude, longitude: event.longitude }, event.placa || event.imei),
     ]
 }
 

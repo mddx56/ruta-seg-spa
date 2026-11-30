@@ -5,16 +5,35 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 
 import { useMapInstance } from '@/components/map/base-map'
 import { Button } from '@/components/ui/button'
-import { DRAW_MODE_CIRCLE, DRAW_MODE_POLYGON, shapeFromDrawFeature, type DrawnShape } from '@/lib/geofence-shape'
+import { circlePolygon } from '@/lib/geo-circle'
+import { DRAW_MODE_CIRCLE, DRAW_MODE_POLYGON, shapeFromDrawFeature, type DrawnShape, type LngLat } from '@/lib/geofence-shape'
 
 const SELECT_MODE = 'select'
 type DrawMode = typeof DRAW_MODE_POLYGON | typeof DRAW_MODE_CIRCLE | typeof SELECT_MODE
 type ShapeMode = typeof DRAW_MODE_POLYGON | typeof DRAW_MODE_CIRCLE
 
 const GEODESIC_PROJECTION = 'globe'
+const METERS_PER_KILOMETER = 1000
 
 const isShape = (feature: GeoJSONStoreFeatures) =>
     feature.properties.mode === DRAW_MODE_POLYGON || feature.properties.mode === DRAW_MODE_CIRCLE
+
+function readShape(draw: TerraDraw): DrawnShape | null {
+    const feature = draw.getSnapshot().find(isShape)
+    return feature ? shapeFromDrawFeature(feature as GeoJSON.Feature) : null
+}
+
+function removeShapes(draw: TerraDraw, except?: string | number) {
+    const others = draw.getSnapshot().filter((feature) => isShape(feature) && feature.id !== except)
+    if (others.length > 0) draw.removeFeatures(others.map((feature) => feature.id as string))
+}
+
+/** Un círculo propuesto desde fuera (por ejemplo, al ubicar un enlace de Maps); `id` distingue cada pedido. */
+export interface CircleSeed {
+    id: number
+    center: LngLat
+    radiusMeters: number
+}
 
 function createDraw(map: ConstructorParameters<typeof TerraDrawMapLibreGLAdapter>[0]['map']) {
     return new TerraDraw({
@@ -39,13 +58,15 @@ function createDraw(map: ConstructorParameters<typeof TerraDrawMapLibreGLAdapter
 interface GeofenceDrawLayerProps {
     /** Forma inicial al editar, como feature de Terra Draw (propiedad mode: polygon o circle). */
     initialFeature?: GeoJSON.Feature | null
+    circleSeed?: CircleSeed | null
     onChange: (shape: DrawnShape | null) => void
 }
 
 /** Control de dibujo sobre BaseMap con Terra Draw: una sola forma a la vez, polígono o círculo. */
-export function GeofenceDrawLayer({ initialFeature, onChange }: GeofenceDrawLayerProps) {
+export function GeofenceDrawLayer({ initialFeature, circleSeed, onChange }: GeofenceDrawLayerProps) {
     const map = useMapInstance()
     const drawRef = useRef<TerraDraw | null>(null)
+    const startedRef = useRef(false)
     const onChangeRef = useRef(onChange)
     const [mode, setMode] = useState<DrawMode>(SELECT_MODE)
 
@@ -58,25 +79,14 @@ export function GeofenceDrawLayer({ initialFeature, onChange }: GeofenceDrawLaye
 
         const draw = createDraw(map)
         drawRef.current = draw
-        let started = false
-
-        const currentShape = () => {
-            const feature = draw.getSnapshot().find(isShape)
-            return feature ? shapeFromDrawFeature(feature as GeoJSON.Feature) : null
-        }
-
-        const keepOnly = (id: string | number) => {
-            const others = draw.getSnapshot().filter((feature) => isShape(feature) && feature.id !== id)
-            if (others.length > 0) draw.removeFeatures(others.map((feature) => feature.id as string))
-        }
 
         const begin = () => {
             draw.start()
-            started = true
+            startedRef.current = true
 
             draw.on('finish', (id, context) => {
-                keepOnly(id)
-                onChangeRef.current(currentShape())
+                removeShapes(draw, id)
+                onChangeRef.current(readShape(draw))
                 if (context.action === 'draw') {
                     draw.setMode(SELECT_MODE)
                     draw.selectFeature(id)
@@ -86,7 +96,7 @@ export function GeofenceDrawLayer({ initialFeature, onChange }: GeofenceDrawLaye
 
             if (initialFeature) {
                 const [result] = draw.addFeatures([initialFeature as GeoJSONStoreFeatures])
-                if (result?.valid) onChangeRef.current(currentShape())
+                if (result?.valid) onChangeRef.current(readShape(draw))
             }
             draw.setMode(SELECT_MODE)
         }
@@ -97,7 +107,8 @@ export function GeofenceDrawLayer({ initialFeature, onChange }: GeofenceDrawLaye
         return () => {
             map.off('load', begin)
             drawRef.current = null
-            if (!started) return
+            if (!startedRef.current) return
+            startedRef.current = false
             try {
                 draw.stop()
             } catch {
@@ -108,11 +119,31 @@ export function GeofenceDrawLayer({ initialFeature, onChange }: GeofenceDrawLaye
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [map])
 
+    useEffect(() => {
+        const draw = drawRef.current
+        if (!circleSeed || !draw || !startedRef.current) return
+
+        removeShapes(draw)
+        draw.addFeatures([
+            {
+                type: 'Feature',
+                properties: { mode: DRAW_MODE_CIRCLE, radiusKilometers: circleSeed.radiusMeters / METERS_PER_KILOMETER },
+                geometry: circlePolygon(circleSeed.center, circleSeed.radiusMeters),
+            },
+        ])
+        const created = draw.getSnapshot().find(isShape)
+        draw.setMode(SELECT_MODE)
+        if (created) draw.selectFeature(created.id as string)
+        setMode(SELECT_MODE)
+        onChangeRef.current(readShape(draw))
+        // Solo reacciona a un pedido nuevo; los demás datos del pedido viajan dentro de él.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [circleSeed?.id])
+
     const clearShapes = useCallback(() => {
         const draw = drawRef.current
         if (!draw) return
-        const shapes = draw.getSnapshot().filter(isShape)
-        if (shapes.length > 0) draw.removeFeatures(shapes.map((feature) => feature.id as string))
+        removeShapes(draw)
         onChangeRef.current(null)
     }, [])
 

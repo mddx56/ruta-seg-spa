@@ -5,23 +5,28 @@ import { toast } from 'react-hot-toast'
 import z from 'zod'
 
 import { DeviceMultiSelect } from '@/components/common/device-multi-select'
+import { LocationMenu } from '@/components/common/location-menu'
 import { FormDialog } from '@/components/custom/form-dialog'
 import { BaseMap, MapControls, useMapInstance } from '@/components/map/base-map'
 import { fitToGeofence, GeofenceLayer } from '@/components/map/geofence-layer'
-import { GeofenceDrawLayer } from '@/components/map/geofence-draw-layer'
+import { GeofenceDrawLayer, type CircleSeed } from '@/components/map/geofence-draw-layer'
+import { LocationSearch } from '@/components/map/location-search'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage } from '@/lib/api-error'
-import { drawFeatureFromGeofence, shapeToInput, type DrawnShape } from '@/lib/geofence-shape'
+import { drawFeatureFromGeofence, shapeCenter, shapeToInput, type DrawnShape } from '@/lib/geofence-shape'
+import type { GeoPoint } from '@/lib/google-maps'
 import { DEFAULT_GEOFENCE_COLOR, type Geofence, type GeofenceInput } from '@/types/geofence'
 import type { GeofenceAlerts } from '../lib/sync-rules'
 
 const FORM_ID = 'geofence-form'
 const MAP_CENTER: [number, number] = [-63.18117, -17.78629]
 const MAP_ZOOM = 12
+const SEED_CIRCLE_RADIUS_METERS = 100
 
 const geofenceSchema = z.object({
     name: z.string().trim().min(2, { message: 'El nombre debe tener mínimo 2 letras.' }).max(120, { message: 'Máximo 120 letras.' }),
@@ -48,6 +53,26 @@ interface GeofenceModalProps {
     requireDevices: boolean
 }
 
+interface SeedCircleButtonProps {
+    point: GeoPoint
+    onSeed: (seed: CircleSeed) => void
+}
+
+function SeedCircleButton({ point, onSeed }: SeedCircleButtonProps) {
+    return (
+        <Button
+            type="button"
+            size="sm"
+            className="absolute left-1/2 top-[4.25rem] z-[1000] -translate-x-1/2 shadow-md"
+            onClick={() =>
+                onSeed({ id: Date.now(), center: [point.longitude, point.latitude], radiusMeters: SEED_CIRCLE_RADIUS_METERS })
+            }
+        >
+            Crear círculo de {SEED_CIRCLE_RADIUS_METERS} m aquí
+        </Button>
+    )
+}
+
 function FitToGeofence({ geofence }: { geofence: Geofence | null }) {
     const map = useMapInstance()
     useEffect(() => {
@@ -60,6 +85,8 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
     const [shape, setShape] = useState<DrawnShape | null>(null)
     const [shapeError, setShapeError] = useState(false)
     const [devicesError, setDevicesError] = useState(false)
+    const [located, setLocated] = useState<GeoPoint | null>(null)
+    const [circleSeed, setCircleSeed] = useState<CircleSeed | null>(null)
     const [alerts, setAlerts] = useState<GeofenceAlerts>(initialAlerts)
 
     const form = useForm<GeofenceFormValues>({
@@ -78,6 +105,8 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
         setShape(null)
         setShapeError(false)
         setDevicesError(false)
+        setLocated(null)
+        setCircleSeed(null)
         // initialAlerts cambia de referencia en cada render del padre; solo importa al abrir.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, geofence, form])
@@ -181,9 +210,12 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
 
                     {shapeError && <p className="text-sm font-medium text-destructive">Dibuja la zona en el mapa antes de guardar.</p>}
                     {shape && (
-                        <p className="text-sm text-muted-foreground">
-                            {shape.type === 'CIRCLE' ? `Círculo de ${Math.round(shape.radius)} m` : `Polígono de ${shape.ring.length} vértices`}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm text-muted-foreground">
+                                {shape.type === 'CIRCLE' ? `Círculo de ${Math.round(shape.radius)} m` : `Polígono de ${shape.ring.length} vértices`}
+                            </p>
+                            <LocationMenu point={shapeCenter(shape)} label={form.getValues('name') || undefined} variant="button" />
+                        </div>
                     )}
 
                     <fieldset className="space-y-3 rounded-md border p-3" disabled={alertsDisabled}>
@@ -227,7 +259,9 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
                         <BaseMap center={MAP_CENTER} zoom={MAP_ZOOM} className="h-full w-full">
                             <GeofenceLayer geofences={others} hiddenId={geofence?.id} />
                             <FitToGeofence geofence={geofence} />
-                            <GeofenceDrawLayer initialFeature={initialFeature} onChange={handleShape} />
+                            <GeofenceDrawLayer initialFeature={initialFeature} circleSeed={circleSeed} onChange={handleShape} />
+                            <LocationSearch onLocate={setLocated} onClear={() => setLocated(null)} />
+                            {located && <SeedCircleButton point={located} onSeed={setCircleSeed} />}
                             <MapControls />
                         </BaseMap>
                     )}

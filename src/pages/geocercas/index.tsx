@@ -16,6 +16,7 @@ import { SortableHeader } from '@/components/data-view/sortable-header'
 import { useViewMode } from '@/components/data-view/use-view-mode'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
+import type { ImportedZone } from '@/lib/geofence-import'
 import { describeGeofence } from '@/lib/geofence-shape'
 import { isAdminRole } from '@/lib/roles'
 import { getAlarmRules } from '@/services/alarm-rule-service'
@@ -31,6 +32,8 @@ import {
     type GeofenceActions,
 } from './components/geofence-card'
 import { GeofenceModal, type GeofenceSubmission } from './components/geofence-modal'
+import { ZoneFileMenu } from './components/zone-file-menu'
+import { ZoneImportDialog } from './components/zone-import-dialog'
 import { alertsOf, syncGeofenceRules } from './lib/sync-rules'
 
 type Dialog = { type: 'form'; geofence?: Geofence } | { type: 'delete'; geofence: Geofence } | null
@@ -48,6 +51,7 @@ export default function GeofencesPage() {
     const [mode, setMode] = useViewMode('geofences', 'tarjetas')
     const [scope, setScope] = useState<Scope>('active')
     const [dialog, setDialog] = useState<Dialog>(null)
+    const [importedZones, setImportedZones] = useState<ImportedZone[] | null>(null)
 
     const geofencesQuery = useQuery({
         queryKey: ['geofences', scope],
@@ -168,6 +172,7 @@ export default function GeofencesPage() {
         <DataPage
             title={isAdmin ? 'Geocercas' : 'Mis geocercas'}
             description="Zonas del mapa. Puedes avisar cuando un vehículo entre o salga de ellas."
+            actions={<ZoneFileMenu geofences={geofences ?? []} onZonesRead={setImportedZones} />}
         >
             <SimpleToolbar
                 search={search}
@@ -232,6 +237,8 @@ export default function GeofencesPage() {
                     closeDialog()
                 }}
             />
+
+            <ZoneImportDialog zones={importedZones} onClose={() => setImportedZones(null)} onImported={refresh} />
 
             <AlertModal
                 isOpen={dialog?.type === 'delete'}

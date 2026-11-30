@@ -4,6 +4,8 @@ import { Battery, Clock, Gauge, Navigation, X, Zap, ZapOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CopyButton } from '@/components/common/copy-button'
+import { AddressText } from '@/components/common/address-text'
+import { LocationMenu } from '@/components/common/location-menu'
 import { DeviceStatusBadge } from '@/components/common/device-row'
 import { Button } from '@/components/ui/button'
 import { useNow } from '@/hooks/use-now'
@@ -51,8 +53,10 @@ export function DeviceDetail({ device, onClose }: DeviceDetailProps) {
                         <CopyButton value={device.placa || device.imei} label={device.placa ? 'placa' : 'IMEI'} />
                     </div>
                     {details && <p className='truncate text-xs text-muted-foreground'>{details}</p>}
+                    <AddressText point={{ latitude: device.latitude, longitude: device.longitude }} className='line-clamp-2' />
                 </div>
                 <DeviceStatusBadge category={device.category} />
+                <LocationMenu point={{ latitude: device.latitude, longitude: device.longitude }} label={device.placa || device.imei} />
                 <Button variant='ghost' size='icon' className='size-7 shrink-0' aria-label='Cerrar detalle' onClick={onClose}>
                     <X />
                 </Button>

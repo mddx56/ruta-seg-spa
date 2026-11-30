@@ -9,6 +9,7 @@ import { TopNav } from '@/components/top-nav';
 import { UserNav } from '@/components/user-nav';
 import topNav from '@/data/top-nav';
 import { BaseMap, MapControls } from '@/components/map/base-map';
+import { LocationSearch } from '@/components/map/location-search';
 import { useRouteHistory } from '@/hooks/use-route';
 import { Loader2, Clock } from 'lucide-react';
 import { RoutePoint, TripData } from '@/types/route-history';
@@ -19,6 +20,7 @@ import { useRealtimeDevices } from '@/hooks/use-realtime-devices';
 import { HistoryFilter } from './components/history-filter';
 import { HistoryPlayer } from './components/history-player';
 import { EventList } from './components/event-list';
+import { RouteShareMenu } from './components/route-share-menu';
 import { HistoryMapLayers } from './components/history-map-layers';
 
 export default function HistoryPage() {
@@ -203,6 +205,15 @@ export default function HistoryPage() {
                         </div>
                     </div>
 
+                    {allPoints.length > 1 && routeResponse?.data?.events && (
+                        <RouteShareMenu
+                            events={routeResponse.data.events}
+                            points={allPoints}
+                            vehicleLabel={selectedDevice?.placa || filter?.imei || ''}
+                            date={filter?.start.slice(0, 10) ?? ''}
+                        />
+                    )}
+
                     <div className="flex items-center justify-center w-6 h-6">
                         {isFetching && (
                             <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -248,6 +259,7 @@ export default function HistoryPage() {
                         followCamera={followCamera}
                         startLabel={routeResponse?.data?.date}
                     />
+                    <LocationSearch />
                     <MapControls />
                 </BaseMap>
             </div>

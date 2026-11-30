@@ -171,3 +171,23 @@ export function buildingsLayer(sourceId: string, isDark: boolean) {
     },
   };
 }
+
+export const SATELLITE_SOURCE_ID = 'satellite-imagery'
+export const SATELLITE_LAYER_ID = 'satellite-imagery'
+const SATELLITE_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+const SATELLITE_ATTRIBUTION = 'Imágenes © Esri, Maxar, Earthstar Geographics'
+
+/** Activa o quita la imagen satelital debajo de los rótulos; no toca las capas propias de cada pantalla. */
+export function setSatellite(map: import('maplibre-gl').Map, enabled: boolean) {
+  const hasLayer = !!map.getLayer(SATELLITE_LAYER_ID)
+  if (enabled && !hasLayer) {
+    if (!map.getSource(SATELLITE_SOURCE_ID)) {
+      map.addSource(SATELLITE_SOURCE_ID, { type: 'raster', tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: 19, attribution: SATELLITE_ATTRIBUTION })
+    }
+    const firstLabel = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
+    map.addLayer({ id: SATELLITE_LAYER_ID, type: 'raster', source: SATELLITE_SOURCE_ID }, firstLabel)
+  } else if (!enabled && hasLayer) {
+    map.removeLayer(SATELLITE_LAYER_ID)
+    map.removeSource(SATELLITE_SOURCE_ID)
+  }
+}

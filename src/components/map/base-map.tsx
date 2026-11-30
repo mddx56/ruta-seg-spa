@@ -1,16 +1,34 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Box, Compass, Minus, Plus } from 'lucide-react';
+import { Box, Compass, Layers, Minus, Plus } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/components/theme-provider';
-import { BUILDINGS_3D_LAYER_ID, buildingsLayer, loadMapStyle } from '@/lib/map-style';
+import { MyLocationButton } from '@/components/map/my-location-button';
+import { BUILDINGS_3D_LAYER_ID, buildingsLayer, loadMapStyle, setSatellite } from '@/lib/map-style';
 
 const MapContext = createContext<maplibregl.Map | null>(null);
 
 export const useMapInstance = () => useContext(MapContext);
 
 const TILTED_PITCH = 55;
+const SATELLITE_STORAGE_KEY = 'map:satellite';
+
+function readSatellitePreference(): boolean {
+  try {
+    return localStorage.getItem(SATELLITE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveSatellitePreference(enabled: boolean) {
+  try {
+    localStorage.setItem(SATELLITE_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Sin almacenamiento la preferencia solo dura la sesión.
+  }
+}
 
 function useIsDarkTheme(): boolean {
   const { theme } = useTheme();
@@ -109,6 +127,7 @@ export function BaseMap({ center, zoom = 13, pitch = 0, className, children }: B
 export function MapControls() {
   const map = useMapInstance();
   const [isTilted, setIsTilted] = useState(() => (map?.getPitch() ?? 0) > 1);
+  const [satellite, setSatelliteEnabled] = useState(readSatellitePreference);
 
   useEffect(() => {
     if (!map) return;
@@ -118,6 +137,17 @@ export function MapControls() {
       map.off('pitchend', onPitch);
     };
   }, [map]);
+
+  useEffect(() => {
+    if (!map) return;
+    const apply = () => setSatellite(map, satellite);
+    if (map.isStyleLoaded()) apply();
+    // Al cambiar de tema el estilo se reemplaza y la imagen satelital hay que volver a ponerla.
+    map.on('style.load', apply);
+    return () => {
+      map.off('style.load', apply);
+    };
+  }, [map, satellite]);
 
   if (!map) return null;
 
@@ -140,6 +170,20 @@ export function MapControls() {
       >
         <Box className="h-5 w-5" />
       </Button>
+      <Button
+        variant="secondary"
+        size="icon"
+        className={buttonClass}
+        onClick={() => {
+          saveSatellitePreference(!satellite);
+          setSatelliteEnabled(!satellite);
+        }}
+        aria-label={satellite ? 'Mapa de calles' : 'Vista satelital'}
+        aria-pressed={satellite}
+      >
+        <Layers className="h-5 w-5" />
+      </Button>
+      <MyLocationButton map={map} className={buttonClass} />
       <Button
         variant="secondary"
         size="icon"

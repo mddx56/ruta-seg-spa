@@ -1,3 +1,4 @@
+import type { GeoPoint } from '@/lib/google-maps'
 import type { Geofence, GeofenceInput, GeofencePoint } from '@/types/geofence'
 
 export type LngLat = [number, number]
@@ -83,6 +84,17 @@ export function shapeToInput(shape: DrawnShape): Pick<GeofenceInput, 'type' | 'r
         sequence: index + 1,
     }))
     return { type: 'POLYGON', points }
+}
+
+/** Punto de referencia de una forma: el centro del círculo o el centroide del polígono. */
+export function shapeCenter(shape: DrawnShape): GeoPoint {
+    const [longitude, latitude] = shape.type === 'CIRCLE' ? shape.center : centroidOf(shape.ring)
+    return { latitude, longitude }
+}
+
+export function geofenceCenter(geofence: Geofence): GeoPoint | null {
+    const shape = shapeFromGeofence(geofence)
+    return shape ? shapeCenter(shape) : null
 }
 
 export function describeGeofence(geofence: Pick<Geofence, 'type' | 'radius' | 'points'>): string {

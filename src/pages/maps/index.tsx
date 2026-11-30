@@ -4,6 +4,7 @@ import { Clock, Loader2 } from 'lucide-react';
 
 import { AppHeader } from '@/components/app-header';
 import { BaseMap, MapControls } from '@/components/map/base-map';
+import { LocationSearch } from '@/components/map/location-search';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRealtimeDevices } from '@/hooks/use-realtime-devices';
@@ -78,6 +79,7 @@ export default function MapsPage() {
                     {selectedFullDevice && <DeviceMarker key={selectedFullDevice.imei} device={selectedFullDevice} />}
                     <FleetPanel devices={all} visibleDevices={visibleDevices} selectedDevice={selectedFullDevice} />
                     <GeofenceToggle />
+                    <LocationSearch />
                     <MapControls />
                 </BaseMap>
             </div>

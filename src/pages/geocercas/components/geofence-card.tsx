@@ -1,10 +1,11 @@
 import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
 
+import { locationMenuItems } from '@/components/common/location-actions'
 import { RowMenu, type RowMenuItem } from '@/components/data-view/row-menu'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { describeGeofence } from '@/lib/geofence-shape'
+import { describeGeofence, geofenceCenter } from '@/lib/geofence-shape'
 import { DEFAULT_GEOFENCE_COLOR, type Geofence } from '@/types/geofence'
 
 export interface GeofenceActions {
@@ -22,6 +23,7 @@ export function geofenceMenuItems(geofence: Geofence, actions: GeofenceActions):
             icon: geofence.status ? Pause : Play,
             onSelect: () => actions.onToggle(geofence),
         },
+        ...locationMenuItems(geofenceCenter(geofence), geofence.name),
         { label: 'Eliminar', icon: Trash2, onSelect: () => actions.onDelete(geofence), destructive: true, separated: true, hidden: !actions.canManage },
     ]
 }
