@@ -37,6 +37,20 @@ export type DeviceTabValue = Exclude<DeviceTab, 'offline'>;
 
 export const DEVICE_TAB_VALUES: readonly DeviceTabValue[] = ['all', 'live', 'idling', 'parked'];
 
+export const DEVICE_TAB_LABELS: Record<DeviceTabValue, string> = {
+  all: 'Todos',
+  live: 'En movimiento',
+  idling: 'Detenidos',
+  parked: 'Apagados y sin conexión',
+};
+
+export const DEVICE_TAB_SHORT_LABELS: Record<DeviceTabValue, string> = {
+  all: 'Todos',
+  live: 'En vivo',
+  idling: 'Detenidos',
+  parked: 'Apagados',
+};
+
 export function toDeviceTab(value: string): DeviceTabValue {
   return DEVICE_TAB_VALUES.find((tab) => tab === value) ?? 'all';
 }

@@ -45,10 +45,10 @@ export const DeviceRow = memo(function DeviceRow({ device, selected = false, onS
 
     return (
         <Button
-            variant={selected ? 'secondary' : 'ghost'}
+            variant={selected ? 'outline' : 'ghost'}
             aria-pressed={selected}
             onClick={() => onSelect(device)}
-            className='h-auto w-full justify-start gap-3 whitespace-normal px-2 py-2 text-left font-normal'
+            className={cn('h-auto w-full justify-start gap-3 whitespace-normal px-2 py-2 text-left font-normal', selected && 'border-primary bg-primary/5')}
         >
             <DeviceStatusIcon category={device.category} />
             <span className='flex min-w-0 flex-col gap-0.5'>

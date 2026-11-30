@@ -1,7 +1,6 @@
 import { MenuIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -13,7 +12,6 @@ import { isSuperAdminRole } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 import Nav from './nav'
-import { findSidebarPanel } from './sidebar-panels'
 import { SidebarUser } from './sidebar-user'
 
 interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
@@ -63,8 +61,6 @@ interface SidebarBodyProps {
 
 function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyProps) {
     const links = useVisibleLinks()
-    const { pathname } = useLocation()
-    const Panel = findSidebarPanel(pathname)
 
     return (
         <div className='flex h-full min-h-0 flex-col bg-background'>
@@ -72,11 +68,9 @@ function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyPro
                 <Brand isCollapsed={isCollapsed} />
             </div>
 
-            <ScrollArea type='hover' className={cn('min-h-0', Panel ? 'max-h-[45%] shrink-0' : 'flex-1')}>
-                <Nav className='w-full' isCollapsed={isCollapsed} closeNav={closeNav} links={links} />
+            <ScrollArea type='hover' className='min-h-0 flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block'>
+                <Nav isCollapsed={isCollapsed} closeNav={closeNav} links={links} />
             </ScrollArea>
-
-            {Panel && <Panel collapsed={isCollapsed} />}
 
             <SidebarUser isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />
         </div>
