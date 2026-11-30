@@ -6,31 +6,50 @@ export type DrawnShape =
     | { type: 'CIRCLE'; center: LngLat; radius: number }
     | { type: 'POLYGON'; ring: LngLat[] }
 
+export const DRAW_MODE_CIRCLE = 'circle'
+export const DRAW_MODE_POLYGON = 'polygon'
+
 const METERS_PER_KILOMETER = 1000
 const MIN_POLYGON_VERTICES = 3
 const RADIUS_DECIMALS = 2
-
-interface CircleProperties {
-    isCircle?: boolean
-    center?: LngLat
-    radiusInKm?: number
-}
+const EARTH_RADIUS_METERS = 6371008.8
 
 function sameVertex(a: LngLat, b: LngLat): boolean {
     return a[0] === b[0] && a[1] === b[1]
 }
 
-export function shapeFromFeature(feature: GeoJSON.Feature): DrawnShape | null {
-    const properties = (feature.properties ?? {}) as CircleProperties
-    if (properties.isCircle && properties.center && properties.radiusInKm) {
-        const radius = Number((properties.radiusInKm * METERS_PER_KILOMETER).toFixed(RADIUS_DECIMALS))
-        return { type: 'CIRCLE', center: properties.center, radius }
+function openRing(ring: LngLat[]): LngLat[] {
+    return ring.length > 1 && sameVertex(ring[0], ring[ring.length - 1]) ? ring.slice(0, -1) : ring
+}
+
+function centroidOf(ring: LngLat[]): LngLat {
+    const total = ring.reduce<LngLat>((sum, [longitude, latitude]) => [sum[0] + longitude, sum[1] + latitude], [0, 0])
+    return [total[0] / ring.length, total[1] / ring.length]
+}
+
+function haversineMeters(from: LngLat, to: LngLat): number {
+    const toRadians = (degrees: number) => (degrees * Math.PI) / 180
+    const deltaLatitude = toRadians(to[1] - from[1])
+    const deltaLongitude = toRadians(to[0] - from[0])
+    const a =
+        Math.sin(deltaLatitude / 2) ** 2 +
+        Math.cos(toRadians(from[1])) * Math.cos(toRadians(to[1])) * Math.sin(deltaLongitude / 2) ** 2
+    return 2 * EARTH_RADIUS_METERS * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+/** Forma dibujada por Terra Draw: el círculo es un polígono con su radio en kilómetros como propiedad. */
+export function shapeFromDrawFeature(feature: GeoJSON.Feature): DrawnShape | null {
+    if (feature.geometry.type !== 'Polygon') return null
+    const ring = openRing(feature.geometry.coordinates[0] as LngLat[])
+
+    if (feature.properties?.mode === DRAW_MODE_CIRCLE) {
+        const center = centroidOf(ring)
+        const declared = Number(feature.properties.radiusKilometers) * METERS_PER_KILOMETER
+        const radius = Number.isFinite(declared) && declared > 0 ? declared : haversineMeters(center, ring[0])
+        return { type: 'CIRCLE', center, radius: Number(radius.toFixed(RADIUS_DECIMALS)) }
     }
 
-    if (feature.geometry.type !== 'Polygon') return null
-    const ring = feature.geometry.coordinates[0] as LngLat[]
-    const open = ring.length > 1 && sameVertex(ring[0], ring[ring.length - 1]) ? ring.slice(0, -1) : ring
-    return open.length >= MIN_POLYGON_VERTICES ? { type: 'POLYGON', ring: open } : null
+    return ring.length >= MIN_POLYGON_VERTICES ? { type: 'POLYGON', ring } : null
 }
 
 export function shapeFromGeofence(geofence: Geofence): DrawnShape | null {
@@ -43,15 +62,13 @@ export function shapeFromGeofence(geofence: Geofence): DrawnShape | null {
     return { type: 'POLYGON', ring: ordered.map((point) => [point.longitude, point.latitude] as LngLat) }
 }
 
-export function featureFromGeofence(geofence: Geofence): GeoJSON.Feature | null {
+/** La geocerca guardada como feature de Terra Draw, con la geometría que ya calculó PostGIS. */
+export function drawFeatureFromGeofence(geofence: Geofence): GeoJSON.Feature<GeoJSON.Polygon> | null {
     if (!geofence.geometry) return null
-    const shape = shapeFromGeofence(geofence)
-    if (!shape) return null
-
     const properties =
-        shape.type === 'CIRCLE'
-            ? { isCircle: true, center: shape.center, radiusInKm: shape.radius / METERS_PER_KILOMETER }
-            : {}
+        geofence.type === 'CIRCLE'
+            ? { mode: DRAW_MODE_CIRCLE, radiusKilometers: (geofence.radius ?? 0) / METERS_PER_KILOMETER }
+            : { mode: DRAW_MODE_POLYGON }
     return { type: 'Feature', properties, geometry: geofence.geometry }
 }
 

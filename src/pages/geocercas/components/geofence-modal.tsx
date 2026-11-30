@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage } from '@/lib/api-error'
-import { featureFromGeofence, shapeToInput, type DrawnShape } from '@/lib/geofence-shape'
+import { drawFeatureFromGeofence, shapeToInput, type DrawnShape } from '@/lib/geofence-shape'
 import { DEFAULT_GEOFENCE_COLOR, type Geofence, type GeofenceInput } from '@/types/geofence'
 import type { GeofenceAlerts } from '../lib/sync-rules'
 
@@ -79,7 +79,7 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, geofence, form])
 
-    const initialFeature = useMemo(() => (geofence ? featureFromGeofence(geofence) : null), [geofence])
+    const initialFeature = useMemo(() => (geofence ? drawFeatureFromGeofence(geofence) : null), [geofence])
 
     const handleShape = (next: DrawnShape | null) => {
         setShape(next)
