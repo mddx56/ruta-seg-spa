@@ -1,157 +1,86 @@
-import { useQuery } from "@tanstack/react-query";
-import { motion } from "motion/react";
-import { Layout, LayoutBody } from "@/components/custom/layout";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Users,
-  UserCheck,
-  UserX,
-  Smartphone,
-  CheckCircle2,
-  XCircle,
-  Car,
-  FolderTree
-} from "lucide-react";
-import { dashboardService } from "@/services/dashboard-service";
-import { AppHeader } from "@/components/app-header";
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+
+import { AppHeader } from '@/components/app-header'
+import { Layout, LayoutBody } from '@/components/custom/layout'
+import { useNow } from '@/hooks/use-now'
+import { useRealtimeDevices } from '@/hooks/use-realtime-devices'
+import { toDeviceTab, type DeviceTab } from '@/lib/device-category'
+import { toDeviceDto } from '@/lib/device-selection'
+import { dashboardService } from '@/services/dashboard-service'
+import { useDeviceStore } from '@/stores/device-store'
+import { useFleetFilterStore } from '@/stores/fleet-filter-store'
+import { useRealtimeStore } from '@/stores/realtime-store'
+import type { CategorizedDevice } from '@/types/categorized-device'
+import { ActivitySection } from './components/activity-section'
+import { AdminOverview } from './components/admin-overview'
+import { AttentionList } from './components/attention-list'
+import { FleetKpis } from './components/fleet-kpis'
+import { FleetStatusChart } from './components/fleet-status-chart'
+import { SpeedChart } from './components/speed-chart'
+import { computeFleetStats } from './lib/fleet-stats'
+
+const NOW_REFRESH_MS = 60_000
 
 export default function Dashboard() {
-  const { data, isLoading } = useQuery({
-    queryKey: ["dashboard-stats"],
-    queryFn: () => dashboardService.getStats(),
-  });
+    const navigate = useNavigate()
+    useRealtimeDevices()
 
-  const stats = data?.data;
+    const devices = useRealtimeStore((state) => state.all)
+    const isLoading = useRealtimeStore((state) => state.isLoading)
+    const setTab = useFleetFilterStore((state) => state.setTab)
+    const setSelectedDevice = useDeviceStore((state) => state.setSelectedDevice)
+    const now = useNow(NOW_REFRESH_MS)
 
-  const statsCards = [
-    {
-      title: "Total Usuarios",
-      value: stats?.total_users || 0,
-      icon: Users,
-      description: "Usuarios registrados",
-    },
-    {
-      title: "Usuarios con Instalaciones",
-      value: stats?.users_with_installations || 0,
-      icon: UserCheck,
-      description: "Usuarios activos",
-    },
-    {
-      title: "Usuarios Suspendidos",
-      value: stats?.suspended_users || 0,
-      icon: UserX,
-      description: "Cuentas bloqueadas",
-    },
-    {
-      title: "Total Dispositivos",
-      value: stats?.total_devices || 0,
-      icon: Smartphone,
-      description: "Dispositivos registrados",
-    },
-    {
-      title: "Dispositivos Instalados",
-      value: stats?.devices_with_installation || 0,
-      icon: CheckCircle2,
-      description: "Con instalación activa",
-    },
-    {
-      title: "Dispositivos Sin Instalar",
-      value: stats?.devices_without_installation || 0,
-      icon: XCircle,
-      description: "Disponibles para instalar",
-    },
-    {
-      title: "Total Vehículos",
-      value: stats?.total_vehicles || 0,
-      icon: Car,
-      description: "Vehículos registrados",
-    },
-    {
-      title: "Total Grupos",
-      value: stats?.total_groups || 0,
-      icon: FolderTree,
-      description: "Grupos creados",
-    },
-  ];
+    const stats = useMemo(() => computeFleetStats(devices, now), [devices, now])
 
-  return (
-    <Layout>
-      <AppHeader />
+    const { data: adminStats, isLoading: adminLoading } = useQuery({
+        queryKey: ['dashboard-stats'],
+        queryFn: () => dashboardService.getStats(),
+        select: (response) => response.data,
+        retry: false,
+    })
 
-      <LayoutBody className="space-y-4">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex items-center justify-between space-y-2"
-        >
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              Dashboard
-            </h1>
-            <p className="text-muted-foreground">
-              Resumen general del sistema
-            </p>
-          </div>
-        </motion.div>
+    const openMap = useCallback(
+        (tab: DeviceTab) => {
+            setTab(toDeviceTab(tab))
+            navigate('/maps')
+        },
+        [navigate, setTab],
+    )
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          {isLoading ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[...Array(8)].map((_, i) => (
-                <Card key={i}>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <div className="h-4 w-24 bg-muted animate-pulse rounded" />
-                    <div className="h-4 w-4 bg-muted animate-pulse rounded" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="h-8 w-16 bg-muted animate-pulse rounded mb-2" />
-                    <div className="h-3 w-32 bg-muted animate-pulse rounded" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {statsCards.map((stat, index) => {
-                const Icon = stat.icon;
-                return (
-                  <motion.div
-                    key={stat.title}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05, duration: 0.3 }}
-                  >
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">
-                          {stat.title}
-                        </CardTitle>
-                        <Icon className="h-4 w-4 text-muted-foreground" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{stat.value}</div>
-                        <p className="text-xs text-muted-foreground">
-                          {stat.description}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </motion.div>
-      </LayoutBody>
-    </Layout>
-  );
+    const openDevice = useCallback(
+        (device: CategorizedDevice) => {
+            setTab('all')
+            setSelectedDevice(toDeviceDto(device))
+            navigate('/maps')
+        },
+        [navigate, setSelectedDevice, setTab],
+    )
+
+    return (
+        <Layout>
+            <AppHeader />
+
+            <LayoutBody className='space-y-4'>
+                <div>
+                    <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>Dashboard</h1>
+                    <p className='text-muted-foreground'>Estado de la flota en tiempo real</p>
+                </div>
+
+                <FleetKpis stats={stats} loading={isLoading && devices.length === 0} />
+
+                <div className='grid gap-4 lg:grid-cols-3'>
+                    <FleetStatusChart stats={stats} onSelectTab={openMap} />
+                    <SpeedChart stats={stats} />
+                    <AttentionList items={stats.attention} onSelect={openDevice} />
+                </div>
+
+                {adminStats && <ActivitySection />}
+
+                {(adminLoading || adminStats) && <AdminOverview stats={adminStats} loading={adminLoading} />}
+            </LayoutBody>
+        </Layout>
+    )
 }
