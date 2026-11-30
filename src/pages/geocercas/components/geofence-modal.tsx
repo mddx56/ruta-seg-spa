@@ -10,7 +10,7 @@ import { FormDialog } from '@/components/custom/form-dialog'
 import { BaseMap, MapControls, useMapInstance } from '@/components/map/base-map'
 import { fitToGeofence, GeofenceLayer } from '@/components/map/geofence-layer'
 import { GeofenceDrawLayer, type CircleSeed } from '@/components/map/geofence-draw-layer'
-import { LocationSearch } from '@/components/map/location-search'
+// import { LocationSearch } from '@/components/map/location-search'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -260,7 +260,7 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
                             <GeofenceLayer geofences={others} hiddenId={geofence?.id} />
                             <FitToGeofence geofence={geofence} />
                             <GeofenceDrawLayer initialFeature={initialFeature} circleSeed={circleSeed} onChange={handleShape} />
-                            <LocationSearch onLocate={setLocated} onClear={() => setLocated(null)} />
+                            {/* <LocationSearch onLocate={setLocated} onClear={() => setLocated(null)} /> */}
                             {located && <SeedCircleButton point={located} onSeed={setCircleSeed} />}
                             <MapControls />
                         </BaseMap>

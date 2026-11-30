@@ -9,7 +9,7 @@ import { TopNav } from '@/components/top-nav';
 import { UserNav } from '@/components/user-nav';
 import topNav from '@/data/top-nav';
 import { BaseMap, MapControls } from '@/components/map/base-map';
-import { LocationSearch } from '@/components/map/location-search';
+// import { LocationSearch } from '@/components/map/location-search';
 import { useRouteHistory } from '@/hooks/use-route';
 import { Loader2, Clock } from 'lucide-react';
 import { RoutePoint, TripData } from '@/types/route-history';
@@ -259,7 +259,7 @@ export default function HistoryPage() {
                         followCamera={followCamera}
                         startLabel={routeResponse?.data?.date}
                     />
-                    <LocationSearch />
+                    {/* <LocationSearch /> */}
                     <MapControls />
                 </BaseMap>
             </div>
