@@ -101,9 +101,11 @@ interface RuleModalProps {
     rule: AlarmRule | null
     types: RuleType[]
     geofences: Geofence[]
+    /** El usuario común debe elegir al menos uno de sus vehículos; el admin puede dejar toda la flota. */
+    requireDevices: boolean
 }
 
-export function RuleModal({ isOpen, onClose, onConfirm, loading, rule, types, geofences }: RuleModalProps) {
+export function RuleModal({ isOpen, onClose, onConfirm, loading, rule, types, geofences, requireDevices }: RuleModalProps) {
     const form = useForm<RuleFormValues>({ resolver: zodResolver(ruleSchema), defaultValues: EMPTY_VALUES })
     const type = useWatch({ control: form.control, name: 'type' })
     const days = useWatch({ control: form.control, name: 'days' })
@@ -113,6 +115,10 @@ export function RuleModal({ isOpen, onClose, onConfirm, loading, rule, types, ge
     }, [isOpen, rule, form])
 
     const submit = form.handleSubmit(async (values) => {
+        if (requireDevices && values.devices.length === 0) {
+            form.setError('devices', { type: 'manual', message: 'Elige al menos uno de tus vehículos.' })
+            return
+        }
         try {
             await onConfirm(toInput(values))
         } catch (error) {
@@ -288,7 +294,12 @@ export function RuleModal({ isOpen, onClose, onConfirm, loading, rule, types, ge
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Vehículos</FormLabel>
-                                <DeviceMultiSelect value={field.value} onChange={field.onChange} disabled={loading} />
+                                <DeviceMultiSelect
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    disabled={loading}
+                                    emptyLabel={requireDevices ? 'Elige tus vehículos' : undefined}
+                                />
                                 <FormMessage />
                             </FormItem>
                         )}

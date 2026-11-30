@@ -44,7 +44,8 @@ interface GeofenceModalProps {
     geofence: Geofence | null
     others: Geofence[]
     initialAlerts: GeofenceAlerts
-    canManageAlerts: boolean
+    /** El usuario común debe elegir al menos uno de sus vehículos; el admin puede dejar toda la flota. */
+    requireDevices: boolean
 }
 
 function FitToGeofence({ geofence }: { geofence: Geofence | null }) {
@@ -55,9 +56,10 @@ function FitToGeofence({ geofence }: { geofence: Geofence | null }) {
     return null
 }
 
-export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, others, initialAlerts, canManageAlerts }: GeofenceModalProps) {
+export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, others, initialAlerts, requireDevices }: GeofenceModalProps) {
     const [shape, setShape] = useState<DrawnShape | null>(null)
     const [shapeError, setShapeError] = useState(false)
+    const [devicesError, setDevicesError] = useState(false)
     const [alerts, setAlerts] = useState<GeofenceAlerts>(initialAlerts)
 
     const form = useForm<GeofenceFormValues>({
@@ -75,6 +77,7 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
         setAlerts(initialAlerts)
         setShape(null)
         setShapeError(false)
+        setDevicesError(false)
         // initialAlerts cambia de referencia en cada render del padre; solo importa al abrir.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, geofence, form])
@@ -91,6 +94,10 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
             setShapeError(true)
             return
         }
+        if (requireDevices && (alerts.enter || alerts.exit) && alerts.imeis.length === 0) {
+            setDevicesError(true)
+            return
+        }
         const description = values.description.trim()
         try {
             await onConfirm({
@@ -102,7 +109,7 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
         }
     })
 
-    const alertsDisabled = loading || !canManageAlerts
+    const alertsDisabled = loading
 
     return (
         <FormDialog
@@ -181,9 +188,6 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
 
                     <fieldset className="space-y-3 rounded-md border p-3" disabled={alertsDisabled}>
                         <legend className="px-1 text-sm font-medium">Avisarme cuando…</legend>
-                        {!canManageAlerts && (
-                            <p className="text-xs text-muted-foreground">Solo un administrador puede configurar avisos.</p>
-                        )}
                         <div className="flex items-center gap-2">
                             <Checkbox
                                 id="alert-enter"
@@ -205,9 +209,14 @@ export function GeofenceModal({ isOpen, onClose, onConfirm, loading, geofence, o
                                 <Label>Vehículos</Label>
                                 <DeviceMultiSelect
                                     value={alerts.imeis}
-                                    onChange={(imeis) => setAlerts((current) => ({ ...current, imeis }))}
+                                    onChange={(imeis) => {
+                                        setDevicesError(false)
+                                        setAlerts((current) => ({ ...current, imeis }))
+                                    }}
                                     disabled={alertsDisabled}
+                                    emptyLabel={requireDevices ? 'Elige tus vehículos' : undefined}
                                 />
+                                {devicesError && <p className="text-sm font-medium text-destructive">Elige al menos uno de tus vehículos.</p>}
                             </div>
                         )}
                     </fieldset>

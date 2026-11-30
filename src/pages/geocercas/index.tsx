@@ -56,7 +56,6 @@ export default function GeofencesPage() {
     const rulesQuery = useQuery({
         queryKey: ['alarm-rules'],
         queryFn: getAlarmRules,
-        enabled: isAdmin,
         retry: false,
     })
     const rules = useMemo(() => rulesQuery.data?.data ?? [], [rulesQuery.data])
@@ -70,7 +69,7 @@ export default function GeofencesPage() {
     const save = useMutation({
         mutationFn: async ({ target, submission }: { target?: Geofence; submission: GeofenceSubmission }) => {
             const response = target ? await updateGeofence(target.id, submission.input) : await createGeofence(submission.input)
-            if (isAdmin) await syncGeofenceRules(response.data.id, submission.input.name, submission.alerts, rules)
+            await syncGeofenceRules(response.data.id, submission.input.name, submission.alerts, rules)
             return response
         },
         onSuccess: (_response, { target }) => {
@@ -101,12 +100,12 @@ export default function GeofencesPage() {
 
     const actions = useMemo<GeofenceActions>(
         () => ({
-            canManage: isAdmin,
+            canManage: true,
             onEdit: (geofence) => setDialog({ type: 'form', geofence }),
             onToggle: (geofence) => toggle.mutate(geofence),
             onDelete: (geofence) => setDialog({ type: 'delete', geofence }),
         }),
-        [isAdmin, toggle],
+        [toggle],
     )
 
     const alertCounts = useMemo(() => {
@@ -166,7 +165,10 @@ export default function GeofencesPage() {
     const deleting = dialog?.type === 'delete' ? dialog.geofence : undefined
 
     return (
-        <DataPage title="Geocercas" description="Zonas del mapa. Puedes avisar cuando un vehículo entre o salga de ellas.">
+        <DataPage
+            title={isAdmin ? 'Geocercas' : 'Mis geocercas'}
+            description="Zonas del mapa. Puedes avisar cuando un vehículo entre o salga de ellas."
+        >
             <SimpleToolbar
                 search={search}
                 onSearch={setSearch}
@@ -223,7 +225,7 @@ export default function GeofencesPage() {
                 geofence={editing ?? null}
                 others={geofences ?? []}
                 initialAlerts={alertsOf(editing?.id, rules)}
-                canManageAlerts={isAdmin}
+                requireDevices={!isAdmin}
                 loading={save.isPending}
                 onConfirm={async (submission) => {
                     await save.mutateAsync({ target: editing, submission })

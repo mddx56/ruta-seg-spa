@@ -20,7 +20,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage } from '@/lib/api-error'
+import { isAdminRole } from '@/lib/roles'
 import { getAlarmEvents, resolveAlarmEvent } from '@/services/alarm-event-service'
+import { useAuthStore } from '@/stores/auth-store'
 import { RULE_TYPE_LABELS } from '@/types/alarm-rules'
 import type { AlarmEvent } from '@/types/alarm-events'
 import { EventLocationDialog } from './components/event-location-dialog'
@@ -73,6 +75,7 @@ function EventCardSkeleton() {
 
 export default function AlarmEventsPage() {
     const queryClient = useQueryClient()
+    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
     const [search, setSearch] = useState('')
     const [mode] = useViewMode('alarm-events', 'lista')
     const [status, setStatus] = useState<StatusFilter>('pending')
@@ -163,7 +166,10 @@ export default function AlarmEventsPage() {
     const events = data?.data?.items
 
     return (
-        <DataPage title="Historial de eventos" description="Lo que detectaron las reglas: velocidad, geocercas y horarios. Se muestran los últimos 100.">
+        <DataPage
+            title={isAdmin ? 'Historial de eventos' : 'Mis eventos'}
+            description="Lo que detectaron las reglas: velocidad, geocercas y horarios. Se muestran los últimos 100."
+        >
             <DataToolbar onRefresh={() => refetch()} isRefreshing={isFetching}>
                 <ToolbarSection grow>
                     <SearchInput bare value={search} onSearch={setSearch} placeholder="Buscar placa o detalle" label="Buscar eventos" />

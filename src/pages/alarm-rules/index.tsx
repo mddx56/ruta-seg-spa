@@ -15,6 +15,7 @@ import { SortableHeader } from '@/components/data-view/sortable-header'
 import { useViewMode } from '@/components/data-view/use-view-mode'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
+import { isAdminRole } from '@/lib/roles'
 import {
     createAlarmRule,
     deleteAlarmRule,
@@ -24,6 +25,7 @@ import {
     updateAlarmRule,
 } from '@/services/alarm-rule-service'
 import { getGeofences } from '@/services/geofence-service'
+import { useAuthStore } from '@/stores/auth-store'
 import { RULE_TYPE_LABELS, type AlarmRule } from '@/types/alarm-rules'
 import {
     RuleCard,
@@ -41,6 +43,7 @@ type Dialog = { type: 'form'; rule?: AlarmRule } | { type: 'delete'; rule: Alarm
 
 export default function AlarmRulesPage() {
     const queryClient = useQueryClient()
+    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
     const [search, setSearch] = useState('')
     const [mode, setMode] = useViewMode('alarm-rules', 'tarjetas')
     const [dialog, setDialog] = useState<Dialog>(null)
@@ -149,7 +152,10 @@ export default function AlarmRulesPage() {
     const deleting = dialog?.type === 'delete' ? dialog.rule : undefined
 
     return (
-        <DataPage title="Reglas de alarma" description="Cuándo se genera un evento y se avisa: exceso de velocidad, geocercas y horarios.">
+        <DataPage
+            title={isAdmin ? 'Reglas de alarma' : 'Mis reglas'}
+            description="Cuándo se genera un evento y se avisa: exceso de velocidad, geocercas y horarios."
+        >
             <SimpleToolbar
                 search={search}
                 onSearch={setSearch}
@@ -205,6 +211,7 @@ export default function AlarmRulesPage() {
                 rule={editing ?? null}
                 types={typesQuery.data?.data ?? []}
                 geofences={geofencesQuery.data?.data ?? []}
+                requireDevices={!isAdmin}
                 loading={save.isPending}
                 onConfirm={async (values) => {
                     await save.mutateAsync({ rule: editing, values })
