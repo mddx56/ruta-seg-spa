@@ -3,7 +3,6 @@
   "name": "ruta-seg-portal",
   "compatibility_date": "2026-11-27",
   "routes": [
-    { "pattern": "portal.rutasegurascz.com", "custom_domain": true },
     { "pattern": "portal.vianscz.com", "custom_domain": true }
   ],
   "observability": {
