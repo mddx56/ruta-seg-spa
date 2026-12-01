@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from "lucide-react";
 
+import { VehicleTypeIcon } from "@/components/common/vehicle-type-icon";
 import { RowMenu, type RowMenuItem } from "@/components/data-view/row-menu";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,7 +21,10 @@ export function vehicleTypeMenuItems(vehicleType: TypeVehicle, actions: VehicleT
 export function VehicleTypeCard({ vehicleType, actions }: { vehicleType: TypeVehicle; actions: VehicleTypeActions }) {
     return (
         <Card className="flex items-center justify-between gap-2 p-3">
-            <p className="min-w-0 truncate font-semibold uppercase" title={vehicleType.name}>{vehicleType.name}</p>
+            <span className="flex min-w-0 items-center gap-3">
+                <VehicleTypeIcon name={vehicleType.icon_web} code={vehicleType.code} color={vehicleType.color} />
+                <p className="min-w-0 truncate font-semibold uppercase" title={vehicleType.name}>{vehicleType.name}</p>
+            </span>
             <RowMenu items={vehicleTypeMenuItems(vehicleType, actions)} compact />
         </Card>
     );

@@ -1,5 +1,10 @@
 import z from 'zod';
 
+import { DEFAULT_VEHICLE_TYPE_COLOR, VEHICLE_TYPE_ICON_NAMES } from '@/lib/vehicle-type-icons';
+
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+const MOBILE_ICON_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+
 // Vehicle Type Schemas
 export const typeVehicleSchema = z.object({
     name: z
@@ -11,7 +16,19 @@ export const typeVehicleSchema = z.object({
             message: 'Nombre no puede exceder 20 caracteres.',
         }),
     code: z.string().max(8, { message: 'Código no puede exceder 8 caracteres.' }).optional(),
+    color: z.string().regex(HEX_COLOR, { message: 'Elige un color válido (#RRGGBB).' }),
+    icon_web: z.string().refine((value) => value === '' || VEHICLE_TYPE_ICON_NAMES.includes(value), { message: 'Elige un icono de la lista.' }),
+    icon_mobile: z
+        .string()
+        .refine((value) => value === '' || MOBILE_ICON_NAME.test(value), { message: 'Solo letras, números, guion y guion bajo (máx. 64).' }),
 })
+
+export const VEHICLE_TYPE_FORM_DEFAULTS: TypeVehicleFormValues = {
+    name: '',
+    color: DEFAULT_VEHICLE_TYPE_COLOR,
+    icon_web: '',
+    icon_mobile: '',
+}
 
 export type TypeVehicleFormValues = z.infer<typeof typeVehicleSchema>
 
@@ -19,6 +36,9 @@ export type TypeVehicle = {
     id: string;
     name: string;
     code?: string;
+    icon_web?: string;
+    icon_mobile?: string;
+    color: string;
 }
 
 export type VehicleTypeListResponse = {

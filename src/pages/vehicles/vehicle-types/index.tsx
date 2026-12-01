@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus, Car } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -13,8 +12,10 @@ import { SimpleToolbar } from "@/components/data-view/simple-toolbar";
 import { SortableHeader } from "@/components/data-view/sortable-header";
 import { useViewMode } from "@/components/data-view/use-view-mode";
 import { Button } from "@/components/ui/button";
+import { VehicleTypeIcon } from "@/components/common/vehicle-type-icon";
 import { useCatalogCrud } from "@/hooks/use-catalog-crud";
-import { createVehicleType, deleteVehicleType, getVehicleTypes, updateVehicleType } from "@/services/vehicletype-service";
+import { useVehicleTypes, VEHICLE_TYPES_QUERY_KEY } from "@/hooks/use-vehicle-types";
+import { createVehicleType, deleteVehicleType, updateVehicleType } from "@/services/vehicletype-service";
 import type { TypeVehicle, TypeVehicleFormValues } from "@/types/schemas";
 import { VehicleTypeCard, VehicleTypeCardSkeleton, vehicleTypeMenuItems, type VehicleTypeActions } from "./components/vehicle-type-card";
 import { VehicleTypeFormDialog } from "./components/vehicle-type-form-dialog";
@@ -26,9 +27,9 @@ export default function VehicleTypesPage() {
     const [mode, setMode] = useViewMode("vehicle-types", "lista");
     const [dialog, setDialog] = useState<Dialog>(null);
 
-    const { data, isLoading, isFetching, refetch } = useQuery({ queryKey: ["vehicleTypes"], queryFn: getVehicleTypes });
+    const { data, isLoading, isFetching, refetch } = useVehicleTypes();
     const { save, destroy } = useCatalogCrud<TypeVehicleFormValues, TypeVehicle>({
-        queryKey: ["vehicleTypes"],
+        queryKey: VEHICLE_TYPES_QUERY_KEY,
         create: createVehicleType,
         update: updateVehicleType,
         remove: deleteVehicleType,
@@ -50,8 +51,27 @@ export default function VehicleTypesPage() {
             {
                 accessorKey: "name",
                 header: ({ column }) => <SortableHeader column={column} title="Nombre" />,
-                cell: ({ row }) => <span className="font-medium uppercase">{row.original.name}</span>,
+                cell: ({ row }) => (
+                    <span className="flex items-center gap-3">
+                        <VehicleTypeIcon name={row.original.icon_web} code={row.original.code} color={row.original.color} className="size-7" />
+                        <span className="font-medium uppercase">{row.original.name}</span>
+                    </span>
+                ),
                 enableHiding: false,
+            },
+            {
+                id: "color",
+                header: "Color",
+                cell: ({ row }) => <span className="font-mono text-xs text-muted-foreground">{row.original.color}</span>,
+                enableSorting: false,
+                meta: { label: "Color" },
+            },
+            {
+                id: "icon_mobile",
+                header: "Icono móvil",
+                cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.icon_mobile ?? "—"}</span>,
+                enableSorting: false,
+                meta: { label: "Icono móvil" },
             },
             {
                 id: "actions",
