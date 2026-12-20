@@ -20,11 +20,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { getErrorMessage } from '@/lib/api-error'
-import { isAdminRole } from '@/lib/roles'
+import { P } from '@/lib/permissions'
 import { getAlarmEvents, resolveAlarmEvent } from '@/services/alarm-event-service'
-import { useAuthStore } from '@/stores/auth-store'
+import { useSeesWholeTenant } from '@/hooks/use-access'
+import { useFocusVehicle } from '@/hooks/use-focus-vehicle'
+import { useEndUserView } from '@/pages/maps/lib/use-end-user-view'
 import { RULE_TYPE_LABELS } from '@/types/alarm-rules'
 import type { AlarmEvent } from '@/types/alarm-events'
+import { EndUserEventTools } from './components/end-user-event-tools'
 import { EventLocationDialog } from './components/event-location-dialog'
 import {
     EventStatusBadge,
@@ -75,7 +78,9 @@ function EventCardSkeleton() {
 
 export default function AlarmEventsPage() {
     const queryClient = useQueryClient()
-    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
+    const isAdmin = useSeesWholeTenant(P.alarms.rules)
+    const endUser = useEndUserView()
+    const focusVehicle = useFocusVehicle()
     const [search, setSearch] = useState('')
     const [mode] = useViewMode('alarm-events', 'lista')
     const [status, setStatus] = useState<StatusFilter>('pending')
@@ -107,12 +112,13 @@ export default function AlarmEventsPage() {
     const actions = useMemo<EventActions>(
         () => ({
             onLocate: setLocating,
+            onShowVehicle: endUser ? focusVehicle : undefined,
             onResolve: (event) => {
                 setNotes('')
                 setResolving(event)
             },
         }),
-        [],
+        [endUser, focusVehicle],
     )
 
     const columns = useMemo<ColumnDef<AlarmEvent>[]>(
@@ -170,6 +176,8 @@ export default function AlarmEventsPage() {
             title={isAdmin ? 'Historial de eventos' : 'Mis eventos'}
             description="Lo que detectaron las reglas: velocidad, geocercas y horarios. Se muestran los últimos 100."
         >
+            {endUser && <EndUserEventTools />}
+
             <DataToolbar onRefresh={() => refetch()} isRefreshing={isFetching}>
                 <ToolbarSection grow>
                     <SearchInput bare value={search} onSearch={setSearch} placeholder="Buscar placa o detalle" label="Buscar eventos" />

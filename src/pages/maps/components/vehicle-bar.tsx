@@ -1,5 +1,3 @@
-import { formatDistance } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { Battery, Clock, Gauge, Navigation, X, Zap, ZapOff } from 'lucide-react'
 
 import { AddressText } from '@/components/common/address-text'
@@ -10,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useNow } from '@/hooks/use-now'
 import { compassPoint } from '@/lib/compass'
+import { formatAgo } from '@/lib/format-ago'
 import { cn } from '@/lib/utils'
 import type { CategorizedDevice } from '@/types/categorized-device'
 import { batteryTone, lastSeenDate, Metric } from './device-detail'
@@ -55,7 +54,7 @@ export function VehicleBar({ device, onClose }: VehicleBarProps) {
                     <span className={cn(!device.ignition && 'text-muted-foreground')}>{device.ignition ? 'Encendido' : 'Apagado'}</span>
                 </Metric>
                 <Metric icon={<Clock className='size-3.5' />} label='Último envío'>
-                    {formatDistance(lastSeenDate(device), now, { addSuffix: true, locale: es })}
+                    {formatAgo(lastSeenDate(device), now)}
                 </Metric>
             </dl>
 

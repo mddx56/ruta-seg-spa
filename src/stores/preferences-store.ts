@@ -31,6 +31,8 @@ interface PreferencesState {
     columnVisibility: Record<string, VisibilityState>;
     /** Último dispositivo consultado en Posiciones. */
     lastPositionsImei: string | null;
+    /** Franja de alertas del monitoreo oculta por el usuario. */
+    alertStripHidden: boolean;
 
     setTheme: (theme: ThemePreference) => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
@@ -39,6 +41,7 @@ interface PreferencesState {
     setPageSize: (table: string, size: number) => void;
     setColumnVisibility: (table: string, visibility: VisibilityState) => void;
     setLastPositionsImei: (imei: string | null) => void;
+    setAlertStripHidden: (hidden: boolean) => void;
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -51,6 +54,7 @@ export const usePreferences = create<PreferencesState>()(
             pageSizes: {},
             columnVisibility: {},
             lastPositionsImei: null,
+            alertStripHidden: false,
 
             setTheme: (theme) => set({ theme }),
             setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
@@ -60,12 +64,13 @@ export const usePreferences = create<PreferencesState>()(
             setColumnVisibility: (table, visibility) =>
                 set((state) => ({ columnVisibility: { ...state.columnVisibility, [table]: visibility } })),
             setLastPositionsImei: (lastPositionsImei) => set({ lastPositionsImei }),
+            setAlertStripHidden: (alertStripHidden) => set({ alertStripHidden }),
         }),
         {
             name: "user-preferences",
             version: 1,
             storage: createJSONStorage(() => localStorage),
-            partialize: ({ theme, sidebarCollapsed, sidebarOpenGroup, viewModes, pageSizes, columnVisibility, lastPositionsImei }) => ({
+            partialize: ({ theme, sidebarCollapsed, sidebarOpenGroup, viewModes, pageSizes, columnVisibility, lastPositionsImei, alertStripHidden }) => ({
                 theme,
                 sidebarCollapsed,
                 sidebarOpenGroup,
@@ -73,6 +78,7 @@ export const usePreferences = create<PreferencesState>()(
                 pageSizes,
                 columnVisibility,
                 lastPositionsImei,
+                alertStripHidden,
             }),
         },
     ),
