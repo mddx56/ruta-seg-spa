@@ -1,4 +1,4 @@
-import { Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { MapPin, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 
 import { locationMenuItems } from '@/components/common/location-actions'
 import { RowMenu, type RowMenuItem } from '@/components/data-view/row-menu'
@@ -7,12 +7,14 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { describeGeofence, geofenceCenter } from '@/lib/geofence-shape'
 import { DEFAULT_GEOFENCE_COLOR, type Geofence } from '@/types/geofence'
+import { UnitsInside } from './units-inside'
 
 export interface GeofenceActions {
     onEdit: (geofence: Geofence) => void
     onToggle: (geofence: Geofence) => void
     onDelete: (geofence: Geofence) => void
     canManage: boolean
+    onShowOnMap?: (geofence: Geofence) => void
 }
 
 export function geofenceMenuItems(geofence: Geofence, actions: GeofenceActions): RowMenuItem[] {
@@ -23,6 +25,7 @@ export function geofenceMenuItems(geofence: Geofence, actions: GeofenceActions):
             icon: geofence.status ? Pause : Play,
             onSelect: () => actions.onToggle(geofence),
         },
+        { label: 'Ver en el monitoreo', icon: MapPin, onSelect: () => actions.onShowOnMap?.(geofence), hidden: !actions.onShowOnMap },
         ...locationMenuItems(geofenceCenter(geofence), geofence.name),
         { label: 'Eliminar', icon: Trash2, onSelect: () => actions.onDelete(geofence), destructive: true, separated: true, hidden: !actions.canManage },
     ]
@@ -36,7 +39,13 @@ export function GeofenceStatusBadge({ active }: { active: boolean }) {
     return <Badge variant={active ? 'secondary' : 'outline'}>{active ? 'Activa' : 'Pausada'}</Badge>
 }
 
-export function GeofenceCard({ geofence, actions }: { geofence: Geofence; actions: GeofenceActions }) {
+interface GeofenceCardProps {
+    geofence: Geofence
+    actions: GeofenceActions
+    showUnits?: boolean
+}
+
+export function GeofenceCard({ geofence, actions, showUnits }: GeofenceCardProps) {
     return (
         <Card className="overflow-hidden">
             <GeofenceSwatch color={geofence.color} className="block h-2 w-full" />
@@ -44,6 +53,7 @@ export function GeofenceCard({ geofence, actions }: { geofence: Geofence; action
                 <div className="min-w-0 space-y-1">
                     <p className="truncate text-sm font-medium">{geofence.name}</p>
                     <p className="text-xs text-muted-foreground">{describeGeofence(geofence)}</p>
+                    {showUnits && <UnitsInside geofence={geofence} />}
                     <GeofenceStatusBadge active={geofence.status} />
                 </div>
                 <RowMenu items={geofenceMenuItems(geofence, actions)} compact />

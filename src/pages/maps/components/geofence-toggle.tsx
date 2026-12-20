@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Crosshair, MapPinned } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useMapInstance } from '@/components/map/base-map'
 import { fitToGeofence, GeofenceLayer } from '@/components/map/geofence-layer'
@@ -74,8 +74,13 @@ function GeofenceRow({ geofence, checked, onToggle, onFocus }: GeofenceRowProps)
     )
 }
 
+interface GeofenceToggleProps {
+    /** Geocerca que se muestra y se enfoca al abrir el monitoreo. */
+    focusId?: string | null
+}
+
 /** Lista de geocercas con casillas, como las capas de un GIS: se dibujan solo las elegidas. */
-export function GeofenceToggle() {
+export function GeofenceToggle({ focusId }: GeofenceToggleProps) {
     const map = useMapInstance()
     const { selected, update } = useVisibleGeofences()
     const { data } = useQuery({
@@ -94,6 +99,13 @@ export function GeofenceToggle() {
             if (!next.delete(id)) next.add(id)
             return next
         })
+
+    useEffect(() => {
+        const target = geofences.find((geofence) => geofence.id === focusId)
+        if (!map || !target) return
+        update((current) => new Set(current).add(target.id))
+        fitToGeofence(map, target)
+    }, [map, geofences, focusId, update])
 
     const toggleAll = () => update(() => (allChecked ? new Set() : new Set(geofences.map((geofence) => geofence.id))))
 

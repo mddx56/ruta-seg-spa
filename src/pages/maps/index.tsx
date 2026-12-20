@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, Loader2 } from 'lucide-react';
 
 import { AppHeader } from '@/components/app-header';
@@ -24,6 +24,7 @@ export default function MapsPage() {
     const { selectedDevice } = useDeviceStore();
     const endUser = useEndUserView();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     useRealtimeDevices();
     const all = useRealtimeStore((state) => state.all);
@@ -84,7 +85,7 @@ export default function MapsPage() {
                         showDetail={!endUser}
                         className={cn(endUser && selectedFullDevice && 'top-28 h-[min(30rem,calc(100%-14rem))]')}
                     />
-                    <GeofenceToggle />
+                    <GeofenceToggle focusId={endUser ? searchParams.get('geocerca') : null} />
                     {/* <LocationSearch /> */}
                     <MapControls />
                     {endUser && <EndUserOverlay devices={all} selectedDevice={selectedFullDevice} />}

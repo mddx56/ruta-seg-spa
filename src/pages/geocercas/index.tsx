@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { MapPinned, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'react-hot-toast'
+import { useNavigate } from 'react-router-dom'
 
 import { AlertModal } from '@/components/custom/alert-modal'
 import { ClientCollection } from '@/components/data-view/client-collection'
@@ -18,10 +19,11 @@ import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
 import type { ImportedZone } from '@/lib/geofence-import'
 import { describeGeofence } from '@/lib/geofence-shape'
-import { isAdminRole } from '@/lib/roles'
+import { P } from '@/lib/permissions'
 import { getAlarmRules } from '@/services/alarm-rule-service'
 import { createGeofence, deleteGeofence, getGeofences, toggleGeofenceStatus, updateGeofence } from '@/services/geofence-service'
-import { useAuthStore } from '@/stores/auth-store'
+import { useSeesWholeTenant } from '@/hooks/use-access'
+import { useEndUserView } from '@/pages/maps/lib/use-end-user-view'
 import type { Geofence } from '@/types/geofence'
 import {
     GeofenceCard,
@@ -32,6 +34,7 @@ import {
     type GeofenceActions,
 } from './components/geofence-card'
 import { GeofenceModal, type GeofenceSubmission } from './components/geofence-modal'
+import { LiveFleetSync, UnitsInside } from './components/units-inside'
 import { ZoneFileMenu } from './components/zone-file-menu'
 import { ZoneImportDialog } from './components/zone-import-dialog'
 import { alertsOf, syncGeofenceRules } from './lib/sync-rules'
@@ -46,7 +49,9 @@ const SCOPES = [
 
 export default function GeofencesPage() {
     const queryClient = useQueryClient()
-    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
+    const isAdmin = useSeesWholeTenant(P.alarms.rules)
+    const endUser = useEndUserView()
+    const navigate = useNavigate()
     const [search, setSearch] = useState('')
     const [mode, setMode] = useViewMode('geofences', 'tarjetas')
     const [scope, setScope] = useState<Scope>('active')
@@ -108,8 +113,9 @@ export default function GeofencesPage() {
             onEdit: (geofence) => setDialog({ type: 'form', geofence }),
             onToggle: (geofence) => toggle.mutate(geofence),
             onDelete: (geofence) => setDialog({ type: 'delete', geofence }),
+            onShowOnMap: endUser ? (geofence) => navigate(`/maps?geocerca=${geofence.id}`) : undefined,
         }),
-        [toggle],
+        [toggle, endUser, navigate],
     )
 
     const alertCounts = useMemo(() => {
@@ -138,6 +144,17 @@ export default function GeofencesPage() {
                 enableSorting: false,
                 meta: { label: 'Forma' },
             },
+            ...(endUser
+                ? [
+                      {
+                          id: 'inside',
+                          header: 'Dentro ahora',
+                          cell: ({ row }) => <UnitsInside geofence={row.original} />,
+                          enableSorting: false,
+                          meta: { label: 'Dentro ahora' },
+                      } satisfies ColumnDef<Geofence>,
+                  ]
+                : []),
             {
                 id: 'alerts',
                 header: 'Avisos',
@@ -161,7 +178,7 @@ export default function GeofencesPage() {
                 meta: { className: 'w-[70px]' },
             },
         ],
-        [actions, alertCounts],
+        [actions, alertCounts, endUser],
     )
 
     const hasSearch = search.trim() !== ''
@@ -174,6 +191,8 @@ export default function GeofencesPage() {
             description="Zonas del mapa. Puedes avisar cuando un vehículo entre o salga de ellas."
             actions={<ZoneFileMenu geofences={geofences ?? []} onZonesRead={setImportedZones} />}
         >
+            {endUser && <LiveFleetSync />}
+
             <SimpleToolbar
                 search={search}
                 onSearch={setSearch}
@@ -201,7 +220,7 @@ export default function GeofencesPage() {
                 isFetching={geofencesQuery.isFetching}
                 search={search}
                 searchText={(geofence) => `${geofence.name} ${geofence.description ?? ''}`}
-                renderCard={(geofence) => <GeofenceCard geofence={geofence} actions={actions} />}
+                renderCard={(geofence) => <GeofenceCard geofence={geofence} actions={actions} showUnits={endUser} />}
                 cardSkeleton={<GeofenceCardSkeleton />}
                 onRowClick={(geofence) => setDialog({ type: 'form', geofence })}
                 empty={

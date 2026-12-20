@@ -22,6 +22,8 @@ import { HistoryPlayer } from './components/history-player';
 import { EventList } from './components/event-list';
 import { RouteShareMenu } from './components/route-share-menu';
 import { HistoryMapLayers } from './components/history-map-layers';
+import { TripSummaryCard } from './components/trip-summary-card';
+import { useEndUserView } from '@/pages/maps/lib/use-end-user-view';
 
 export default function HistoryPage() {
     // Filter State
@@ -29,6 +31,7 @@ export default function HistoryPage() {
     const [followCamera, setFollowCamera] = useState(true); // Default to follow
     const { selectedDevice } = useDeviceStore();
     const navigate = useNavigate();
+    const endUser = useEndUserView();
 
     // Start Websocket
     useRealtimeDevices();
@@ -233,6 +236,13 @@ export default function HistoryPage() {
                         events={routeResponse.data.events}
                         onEventClick={handleEventClick}
                         currentEventIndex={currentEventIndex}
+                    />
+                )}
+
+                {endUser && routeResponse?.data?.events && allPoints.length > 0 && (
+                    <TripSummaryCard
+                        events={routeResponse.data.events}
+                        vehicleLabel={selectedDevice?.placa || filter?.imei || ''}
                     />
                 )}
 
