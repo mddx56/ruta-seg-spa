@@ -11,24 +11,23 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-    DEVICE_TAB_LABELS,
-    DEVICE_TAB_VALUES,
-    type DeviceTabValue,
-    tabIncludes,
-    toDeviceTab,
-} from '@/lib/device-category'
+import { DEVICE_TAB_LABELS, DEVICE_TAB_VALUES, type DeviceTabValue, toDeviceTab } from '@/lib/device-category'
 import { toDeviceDto } from '@/lib/device-selection'
 import { useDeviceStore } from '@/stores/device-store'
 import { useFleetFilterStore } from '@/stores/fleet-filter-store'
 import type { CategorizedDevice } from '@/types/categorized-device'
 import { DeviceDetail } from './device-detail'
+import { cn } from '@/lib/utils'
+import { countByTab } from '../lib/fleet-counts'
 import { fitToDevices } from './fleet-layers'
 
 interface FleetPanelProps {
     devices: CategorizedDevice[]
     visibleDevices: CategorizedDevice[]
     selectedDevice: CategorizedDevice | null
+    /** Muestra la ficha del vehículo dentro del panel; el monitoreo a pantalla completa la dibuja aparte. */
+    showDetail?: boolean
+    className?: string
 }
 
 function matchesQuery(device: CategorizedDevice, query: string): boolean {
@@ -44,7 +43,7 @@ function TabIcon({ tab }: { tab: DeviceTabValue }) {
     return <DeviceStatusIcon category={tab} />
 }
 
-export function FleetPanel({ devices, visibleDevices, selectedDevice }: FleetPanelProps) {
+export function FleetPanel({ devices, visibleDevices, selectedDevice, showDetail = true, className }: FleetPanelProps) {
     const map = useMapInstance()
     const tab = useFleetFilterStore((state) => state.tab)
     const setTab = useFleetFilterStore((state) => state.setTab)
@@ -52,10 +51,7 @@ export function FleetPanel({ devices, visibleDevices, selectedDevice }: FleetPan
     const [query, setQuery] = useState('')
     const [open, setOpen] = useState(true)
 
-    const counts = useMemo<Record<DeviceTabValue, number>>(() => {
-        const countFor = (value: DeviceTabValue) => devices.filter((device) => tabIncludes(value, device.category)).length
-        return { all: countFor('all'), live: countFor('live'), idling: countFor('idling'), parked: countFor('parked') }
-    }, [devices])
+    const counts = useMemo(() => countByTab(devices), [devices])
 
     const listed = useMemo(() => visibleDevices.filter((device) => matchesQuery(device, query)), [visibleDevices, query])
 
@@ -70,7 +66,7 @@ export function FleetPanel({ devices, visibleDevices, selectedDevice }: FleetPan
         return (
             <Button
                 variant='secondary'
-                className='absolute left-4 top-4 z-[1000] gap-2 shadow-lg'
+                className={cn('absolute left-4 top-4 z-[1000] gap-2 shadow-lg', className)}
                 aria-label='Abrir flota en vivo'
                 onClick={() => setOpen(true)}
             >
@@ -83,7 +79,10 @@ export function FleetPanel({ devices, visibleDevices, selectedDevice }: FleetPan
 
     return (
         <TooltipProvider delayDuration={300}>
-            <Card className='absolute left-4 top-4 z-[1000] flex h-[min(34rem,calc(100%-2rem))] w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden bg-background/95 shadow-xl backdrop-blur animate-in fade-in slide-in-from-left-2'>
+            <Card className={cn(
+                    'absolute left-4 top-4 z-[1000] flex h-[min(34rem,calc(100%-2rem))] w-80 max-w-[calc(100%-2rem)] flex-col overflow-hidden bg-background/95 shadow-xl backdrop-blur animate-in fade-in slide-in-from-left-2',
+                    className,
+                )}>
                 <CardHeader className='flex flex-row items-center gap-2 space-y-0 p-3 pb-2'>
                     <div className='min-w-0 flex-1'>
                         <CardTitle className='text-sm'>Flota en vivo</CardTitle>
@@ -116,7 +115,7 @@ export function FleetPanel({ devices, visibleDevices, selectedDevice }: FleetPan
                     </Tooltip>
                 </CardHeader>
 
-                {selectedDevice && (
+                {showDetail && selectedDevice && (
                     <>
                         <Separator />
                         <DeviceDetail device={selectedDevice} onClose={() => setSelectedDevice(null)} />

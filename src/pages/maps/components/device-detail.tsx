@@ -16,13 +16,13 @@ import type { CategorizedDevice } from '@/types/categorized-device'
 const BATTERY_OK = 50
 const BATTERY_LOW = 20
 
-function batteryTone(level: number): string {
+export function batteryTone(level: number): string {
     if (level > BATTERY_OK) return 'text-green-600 dark:text-green-400'
     if (level > BATTERY_LOW) return 'text-amber-600 dark:text-amber-400'
     return 'text-red-600 dark:text-red-400'
 }
 
-function Metric({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+export function Metric({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
     return (
         <div className='flex min-w-0 flex-col gap-0.5'>
             <dt className='flex items-center gap-1 text-xs text-muted-foreground'>
@@ -34,6 +34,10 @@ function Metric({ icon, label, children }: { icon: ReactNode; label: string; chi
     )
 }
 
+export function lastSeenDate(device: CategorizedDevice): Date {
+    return new Date(device.last_seen ?? device.server_time ?? device.device_time)
+}
+
 interface DeviceDetailProps {
     device: CategorizedDevice
     onClose: () => void
@@ -41,7 +45,7 @@ interface DeviceDetailProps {
 
 export function DeviceDetail({ device, onClose }: DeviceDetailProps) {
     const now = useNow()
-    const lastUpdate = new Date(device.last_seen ?? device.server_time ?? device.device_time)
+    const lastUpdate = lastSeenDate(device)
     const details = [device.make, device.model, device.color].filter(Boolean).join(' ')
 
     return (
