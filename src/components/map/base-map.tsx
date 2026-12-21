@@ -1,8 +1,10 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { Box, Compass, Layers, Minus, Plus } from 'lucide-react';
+import { Box, Compass, Layers, Minus, Moon, Plus, Sun } from 'lucide-react';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { MapControlButton } from '@/components/map/map-control-button';
+import { Separator } from '@/components/ui/separator';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { useTheme } from '@/components/theme-provider';
 import { MyLocationButton } from '@/components/map/my-location-button';
 import { BUILDINGS_3D_LAYER_ID, buildingsLayer, loadMapStyle, setSatellite } from '@/lib/map-style';
@@ -126,6 +128,8 @@ export function BaseMap({ center, zoom = 13, pitch = 0, className, children }: B
 
 export function MapControls() {
   const map = useMapInstance();
+  const { setTheme } = useTheme();
+  const isDark = useIsDarkTheme();
   const [isTilted, setIsTilted] = useState(() => (map?.getPitch() ?? 0) > 1);
   const [satellite, setSatelliteEnabled] = useState(readSatellitePreference);
 
@@ -151,48 +155,46 @@ export function MapControls() {
 
   if (!map) return null;
 
-  const buttonClass = 'h-10 w-10 rounded-full shadow-md bg-background/90 backdrop-blur hover:bg-background';
-
   return (
-    <div className="absolute bottom-8 right-4 z-[1000] flex flex-col gap-2">
-      <Button variant="secondary" size="icon" className={buttonClass} onClick={() => map.zoomIn()} aria-label="Acercar">
-        <Plus className="h-5 w-5" />
-      </Button>
-      <Button variant="secondary" size="icon" className={buttonClass} onClick={() => map.zoomOut()} aria-label="Alejar">
-        <Minus className="h-5 w-5" />
-      </Button>
-      <Button
-        variant="secondary"
-        size="icon"
-        className={buttonClass}
-        onClick={() => map.easeTo({ pitch: isTilted ? 0 : TILTED_PITCH, duration: 600 })}
-        aria-label={isTilted ? 'Vista plana' : 'Vista 3D'}
+    <TooltipProvider delayDuration={300}>
+      <div
+        role="group"
+        aria-label="Controles del mapa"
+        className="absolute bottom-8 right-4 z-[1000] flex flex-col gap-1 rounded-lg border bg-background/90 p-1 shadow-md backdrop-blur"
       >
-        <Box className="h-5 w-5" />
-      </Button>
-      <Button
-        variant="secondary"
-        size="icon"
-        className={buttonClass}
-        onClick={() => {
-          saveSatellitePreference(!satellite);
-          setSatelliteEnabled(!satellite);
-        }}
-        aria-label={satellite ? 'Mapa de calles' : 'Vista satelital'}
-        aria-pressed={satellite}
-      >
-        <Layers className="h-5 w-5" />
-      </Button>
-      <MyLocationButton map={map} className={buttonClass} />
-      <Button
-        variant="secondary"
-        size="icon"
-        className={buttonClass}
-        onClick={() => map.easeTo({ bearing: 0, duration: 600 })}
-        aria-label="Orientar al norte"
-      >
-        <Compass className="h-5 w-5" />
-      </Button>
-    </div>
+        <MapControlButton label="Acercar" onClick={() => map.zoomIn()}>
+          <Plus />
+        </MapControlButton>
+        <MapControlButton label="Alejar" onClick={() => map.zoomOut()}>
+          <Minus />
+        </MapControlButton>
+        <Separator />
+        <MapControlButton
+          label={isTilted ? 'Vista plana' : 'Vista 3D'}
+          active={isTilted}
+          onClick={() => map.easeTo({ pitch: isTilted ? 0 : TILTED_PITCH, duration: 600 })}
+        >
+          <Box />
+        </MapControlButton>
+        <MapControlButton
+          label={satellite ? 'Mapa de calles' : 'Vista satelital'}
+          active={satellite}
+          onClick={() => {
+            saveSatellitePreference(!satellite);
+            setSatelliteEnabled(!satellite);
+          }}
+        >
+          <Layers />
+        </MapControlButton>
+        <MapControlButton label={isDark ? 'Tema claro' : 'Tema oscuro'} onClick={() => setTheme(isDark ? 'light' : 'dark')}>
+          {isDark ? <Sun /> : <Moon />}
+        </MapControlButton>
+        <Separator />
+        <MyLocationButton map={map} />
+        <MapControlButton label="Orientar al norte" onClick={() => map.easeTo({ bearing: 0, duration: 600 })}>
+          <Compass />
+        </MapControlButton>
+      </div>
+    </TooltipProvider>
   );
 }

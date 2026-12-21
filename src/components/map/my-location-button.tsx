@@ -3,7 +3,7 @@ import { Crosshair, Loader2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'react-hot-toast'
 
-import { Button } from '@/components/ui/button'
+import { MapControlButton } from '@/components/map/map-control-button'
 
 const MY_LOCATION_ZOOM = 16
 const MARKER_COLOR = '#2563eb'
@@ -17,11 +17,10 @@ const FAILURE_MESSAGES: Record<number, string> = {
 
 interface MyLocationButtonProps {
     map: maplibregl.Map
-    className?: string
 }
 
 /** Lleva el mapa a donde está el usuario y lo marca. */
-export function MyLocationButton({ map, className }: MyLocationButtonProps) {
+export function MyLocationButton({ map }: MyLocationButtonProps) {
     const marker = useRef<maplibregl.Marker | null>(null)
     const [loading, setLoading] = useState(false)
 
@@ -55,8 +54,8 @@ export function MyLocationButton({ map, className }: MyLocationButtonProps) {
     }
 
     return (
-        <Button variant="secondary" size="icon" className={className} onClick={locate} disabled={loading} aria-label="Mi ubicación">
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Crosshair className="h-5 w-5" />}
-        </Button>
+        <MapControlButton label='Mi ubicación' onClick={locate} disabled={loading}>
+            {loading ? <Loader2 className='animate-spin' /> : <Crosshair />}
+        </MapControlButton>
     )
 }
