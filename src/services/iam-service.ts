@@ -1,4 +1,5 @@
 import { apiClient, ApiError } from '@/services/api-client';
+import type { Access } from '@/types/access';
 import type {
   AuditPage,
   AuditQuery,
@@ -10,6 +11,7 @@ import type {
   RoleGrant,
   RoleSummary,
   RoleUser,
+  SimulationResult,
   SyncResult,
   TenantAccess,
   TenantAccessResult,
@@ -26,6 +28,10 @@ export const iamErrorCode = (error: unknown): string | undefined =>
   error instanceof ApiError ? (error.details as { code?: string } | undefined)?.code : undefined;
 
 export const iamService = {
+  me: () => apiClient.get<Access>('/iam/me'),
+  simulate: (params: { role_id?: string; user_id?: string; client: string }) =>
+    apiClient.get<SimulationResult>('/iam/simulate', { params: clean(params) }),
+
   listRoles: (mode: IamMode, params: { q?: string; status?: string } = {}) =>
     apiClient.get<RoleSummary[]>(rolesBase(mode), { params: clean(params) }),
   listTemplates: () => apiClient.get<RoleSummary[]>('/iam/templates'),

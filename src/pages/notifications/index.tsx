@@ -1,16 +1,14 @@
 import { motion } from 'motion/react';
 import { Layout, LayoutBody } from '@/components/custom/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuthStore } from '@/stores/auth-store';
-import { isSuperAdminRole } from '@/lib/roles';
+import { useIsPlatform } from '@/hooks/use-access';
 import { InboxTab } from './components/inbox-tab';
 import { PreferencesTab } from './components/preferences-tab';
 import { TypesTab } from './components/types-tab';
 import { AppHeader } from "@/components/app-header";
 
 export default function NotificationsPage() {
-  const role = useAuthStore((state) => state.user?.role);
-  const canManageTypes = isSuperAdminRole(role);
+  const canManageTypes = useIsPlatform();
 
   return (
     <Layout>

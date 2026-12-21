@@ -1,4 +1,4 @@
-import { Copy, Eye, Pencil, Power, QrCode, ShieldCheck } from "lucide-react";
+import { ArrowRightLeft, Copy, Eye, Pencil, Power, QrCode, ShieldCheck } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 import { RowMenu } from "@/components/data-view/row-menu";
@@ -9,6 +9,7 @@ export interface DeviceActions {
     onEdit: (device: Device) => void;
     onShowQr: (device: Device) => void;
     onToggleStatus: (device: Device) => void;
+    onTransfer?: (device: Device) => void;
 }
 
 const copyImei = async (device: Device) => {
@@ -29,6 +30,9 @@ export function DeviceRowMenu({ device, actions, compact }: { device: Device; ac
                 { label: "Editar", icon: Pencil, onSelect: () => actions.onEdit(device) },
                 { label: "Copiar IMEI", icon: Copy, onSelect: () => copyImei(device) },
                 { label: "Código QR (IMEI)", icon: QrCode, onSelect: () => actions.onShowQr(device) },
+                ...(actions.onTransfer
+                    ? [{ label: "Transferir a otra empresa", icon: ArrowRightLeft, onSelect: () => actions.onTransfer?.(device) }]
+                    : []),
                 device.status
                     ? { label: "Deshabilitar", icon: Power, onSelect: () => actions.onToggleStatus(device), separated: true, destructive: true }
                     : { label: "Habilitar", icon: ShieldCheck, onSelect: () => actions.onToggleStatus(device), separated: true },

@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { PackageX, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DataPage } from "@/components/data-view/data-page";
 import { EmptyState } from "@/components/data-view/empty-state";
 import { useViewMode } from "@/components/data-view/use-view-mode";
 import { ViewToggle } from "@/components/data-view/view-toggle";
+import { Can } from "@/components/can";
 import { Button } from "@/components/ui/button";
+import { P } from "@/lib/permissions";
 import { deviceInstallationService } from "@/services/device-installation-service";
 import type { DeviceInstallation } from "@/types/installations";
 import type { InstallationActions } from "./components/installation-actions";
@@ -18,7 +20,7 @@ import { UninstallDialog } from "./components/uninstall-dialog";
 import { PAGE_SIZES, toListParams, useInstallationFilters } from "./lib/use-installation-filters";
 import { useInstallationActions } from "./lib/use-installation-actions";
 
-type Dialog = { type: "install" } | { type: "uninstall"; installation: DeviceInstallation } | null;
+type Dialog = { type: "install"; vehicleId?: string } | { type: "uninstall"; installation: DeviceInstallation } | null;
 
 export default function DeviceInstallationsPage() {
     const [filters, setFilters] = useInstallationFilters();
@@ -31,6 +33,12 @@ export default function DeviceInstallationsPage() {
         queryFn: () => deviceInstallationService.listInstallations(toListParams(filters)),
         placeholderData: keepPreviousData,
     });
+
+    useEffect(() => {
+        if (!filters.instalar) return;
+        setDialog({ type: "install", vehicleId: filters.instalar });
+        setFilters({ instalar: null });
+    }, [filters.instalar, setFilters]);
 
     const actions = useMemo<InstallationActions>(
         () => ({
@@ -51,9 +59,11 @@ export default function DeviceInstallationsPage() {
             actions={
                 <div className="flex items-center gap-3">
                     <ViewToggle mode={mode} onChange={setMode} />
-                    <Button onClick={() => setDialog({ type: "install" })}>
-                        <Plus className="mr-2 h-4 w-4" /> Nueva instalación
-                    </Button>
+                    <Can permission={P.installations.create}>
+                        <Button onClick={() => setDialog({ type: "install" })}>
+                            <Plus className="mr-2 h-4 w-4" /> Nueva instalación
+                        </Button>
+                    </Can>
                 </div>
             }
         >
@@ -76,9 +86,11 @@ export default function DeviceInstallationsPage() {
                                         Limpiar filtros
                                     </Button>
                                 ) : (
-                                    <Button onClick={() => setDialog({ type: "install" })}>
-                                        <Plus className="mr-2 h-4 w-4" /> Nueva instalación
-                                    </Button>
+                                    <Can permission={P.installations.create}>
+                                        <Button onClick={() => setDialog({ type: "install" })}>
+                                            <Plus className="mr-2 h-4 w-4" /> Nueva instalación
+                                        </Button>
+                                    </Can>
                                 )
                             }
                         />
@@ -95,6 +107,7 @@ export default function DeviceInstallationsPage() {
 
                 <InstallDialog
                     isOpen={dialog?.type === "install"}
+                    initialVehicleId={dialog?.type === "install" ? dialog.vehicleId : undefined}
                     onClose={closeDialog}
                     loading={install.isPending}
                     onConfirm={async (values) => {

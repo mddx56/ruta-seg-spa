@@ -1,5 +1,5 @@
 import { getEnvVariables } from '@/lib/get-env';
-import { useAuthStore } from '@/stores/auth-store';
+import { refreshSession } from '@/lib/session';
 import { appendTenantQuery } from '@/lib/tenant';
 
 // Compartido por los 3 hooks de WebSocket (devices, alertas de micros, mapa en vivo).
@@ -43,39 +43,9 @@ export function nextReconnectDelay(retryCount: number): number {
   return Math.min(RECONNECT_BASE_MS * Math.pow(2, retryCount), RECONNECT_MAX_MS);
 }
 
-const REFRESH_TOKEN_KEY = 'auth_refresh_token';
+export { SessionExpiredError } from '@/lib/session';
 
-// Coalescea refrescos concurrentes entre los distintos hooks de WS.
-let inFlightRefresh: Promise<string> | null = null;
-
-async function doRefresh(): Promise<string> {
-  const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-  if (!refreshToken) {
-    throw new Error('No hay refresh token disponible');
-  }
-
-  // Import dinámico para evitar dependencia circular con auth-service.
-  const { authService } = await import('@/services/auth-service');
-  const result = await authService.refreshToken(refreshToken);
-  const { access_token, refresh_token: newRefreshToken } = result.data;
-
-  const { login, user } = useAuthStore.getState();
-  if (user) {
-    login(access_token, user, newRefreshToken ?? refreshToken);
-  } else {
-    useAuthStore.setState({ token: access_token });
-    localStorage.setItem('auth_token', access_token);
-    if (newRefreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken);
-  }
-
-  return access_token as string;
-}
-
+// El refresh lo hace un único módulo para que HTTP, WebSockets y pestañas no compitan por el mismo refresh token.
 export function refreshAuthTokenShared(): Promise<string> {
-  if (!inFlightRefresh) {
-    inFlightRefresh = doRefresh().finally(() => {
-      inFlightRefresh = null;
-    });
-  }
-  return inFlightRefresh;
+  return refreshSession();
 }

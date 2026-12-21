@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { AuthState, User } from '@/types/auth';
+import type { Access } from '@/types/access';
 import { setTenantOverride } from '@/lib/tenant';
 
 const TOKEN_KEY = 'auth_token';
@@ -12,11 +13,12 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       token: null,
       user: null,
+      access: null,
       isAuthenticated: false,
       pendingEmail: null,
 
-      login: (token: string, user: User, refreshToken?: string) => {
-        set({ token, user, isAuthenticated: true });
+      login: (token: string, user: User, refreshToken?: string, access?: Access | null) => {
+        set({ token, user, isAuthenticated: true, ...(access !== undefined && { access }) });
 
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -28,7 +30,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
 
-        set({ token: null, user: null, isAuthenticated: false });
+        set({ token: null, user: null, access: null, isAuthenticated: false });
         // Si quedara, el próximo login iría con X-Tenant de otra empresa y la API lo rechazaría.
         setTenantOverride(null);
 
@@ -36,6 +38,8 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem(REFRESH_TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
       },
+
+      setAccess: (access: Access | null) => set({ access }),
 
       setUser: (user: User) => {
         set({ user });

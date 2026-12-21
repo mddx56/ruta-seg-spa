@@ -1,13 +1,29 @@
 import { getEnvVariables } from '@/lib/get-env';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '@/stores/auth-store';
-import { getTenantSlug, tenantHeaders, TENANT_HEADER } from '@/lib/tenant';
+import { getTenantSlug, TENANT_HEADER } from '@/lib/tenant';
+import { ACCESS_ERROR_CODES, ACCESS_STALE_EVENT } from '@/lib/permissions';
+import {
+  SessionExpiredError,
+  currentAccessToken,
+  endSession,
+  hasRefreshToken,
+  isTokenFresh,
+  refreshSession,
+} from '@/lib/session';
 
 const { VITE_API_URL } = getEnvVariables();
 
-const TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'auth_refresh_token';
-const USER_KEY = 'auth_user';
+const AUTH_ENDPOINT = /\/auth\/(login|refresh|signup|send-|verify-|reset-|google)/;
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+// Un 403 por permiso o módulo indica que lo que el SPA cree que puede hacer ya no coincide con la API.
+const notifyIfAccessChanged = (error: AxiosError) => {
+  const code = (error.response?.data as { error?: string } | undefined)?.error;
+  if (error.response?.status === 403 && ACCESS_ERROR_CODES.some((known) => known === code)) {
+    window.dispatchEvent(new Event(ACCESS_STALE_EVENT));
+  }
+};
 
 const fetchClient = (): AxiosInstance => {
   const instance = axios.create({
@@ -16,7 +32,17 @@ const fetchClient = (): AxiosInstance => {
 
   instance.interceptors.request.use(
     async (config) => {
-      const token = useAuthStore.getState().token || localStorage.getItem(TOKEN_KEY);
+      let token = currentAccessToken();
+
+      // Si el token está por vencer se renueva antes de enviar, para no gastar un 401 por request.
+      if (token && !isTokenFresh(token) && hasRefreshToken() && !AUTH_ENDPOINT.test(config.url ?? '')) {
+        try {
+          token = await refreshSession(token);
+        } catch (error) {
+          if (error instanceof SessionExpiredError) endSession();
+          // Fallo temporal: se envía igual y el 401, si llega, se reintenta abajo.
+        }
+      }
 
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -31,115 +57,36 @@ const fetchClient = (): AxiosInstance => {
     (error) => Promise.reject(error)
   );
 
-  interface QueuedRequest {
-    resolve: (token: string) => void;
-    reject: (reason: unknown) => void;
-  }
-  type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
-
-  let isRefreshing = false;
-  let failedQueue: QueuedRequest[] = [];
-
-  const processQueue = (error: unknown, token: string | null = null) => {
-    failedQueue.forEach((prom) => {
-      if (error || !token) {
-        prom.reject(error);
-      } else {
-        prom.resolve(token);
-      }
-    });
-
-    failedQueue = [];
-  };
-
   instance.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
-      const originalRequest = error.config as RetriableConfig;
+      notifyIfAccessChanged(error);
+      const originalRequest = error.config as RetriableConfig | undefined;
+      const sentAuthorization = originalRequest?.headers?.Authorization;
 
-      if (error?.response?.status === 401 && !originalRequest._retry) {
-        if (isRefreshing) {
-          return new Promise(function (resolve, reject) {
-            failedQueue.push({ resolve, reject });
-          })
-            .then((token) => {
-              originalRequest.headers['Authorization'] = `Bearer ${token}`;
-              return instance(originalRequest);
-            })
-            .catch((err) => {
-              return Promise.reject(err);
-            });
-        }
-
-        originalRequest._retry = true;
-        isRefreshing = true;
-
-        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-
-        if (!refreshToken) {
-          useAuthStore.getState().logout();
-          window.location.href = '/login';
-          return Promise.reject(error);
-        }
-
-        try {
-          // 1. Llamar al backend para refrescar tokens
-          const response = await axios.post(
-            `${VITE_API_URL}/auth/refresh`,
-            { refresh_token: refreshToken },
-            { headers: tenantHeaders() }
-          );
-
-          const { access_token, refresh_token: new_refresh_token } = response.data.data;
-
-          // 2. Guardar nuevos tokens siempre
-          localStorage.setItem(TOKEN_KEY, access_token);
-          if (new_refresh_token) {
-            localStorage.setItem(REFRESH_TOKEN_KEY, new_refresh_token);
-          }
-
-          let currentUser = useAuthStore.getState().user;
-
-          if (!currentUser) {
-            const storedUser = localStorage.getItem(USER_KEY);
-            if (storedUser) {
-              try {
-                currentUser = JSON.parse(storedUser);
-              } catch {
-                // un usuario guardado ilegible se ignora: sigue el flujo sin él
-              }
-            }
-          }
-
-          if (currentUser) {
-            useAuthStore.getState().login(access_token, currentUser, new_refresh_token);
-          } else {
-            useAuthStore.setState({ token: access_token });
-          }
-
-          // 3. Re-procesar la petición y la cola
-          instance.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
-          originalRequest.headers['Authorization'] = `Bearer ${access_token}`;
-
-          processQueue(null, access_token);
-          
-          return instance(originalRequest);
-        } catch (err) {
-          processQueue(err, null);
-          
-          useAuthStore.getState().logout();
-
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login';
-          }
-
-          return Promise.reject(err);
-        } finally {
-          isRefreshing = false;
-        }
+      // Un 401 sin sesión (login con clave mala, endpoints de auth) no es un token vencido.
+      if (
+        error.response?.status !== 401 ||
+        !originalRequest ||
+        originalRequest._retry ||
+        !sentAuthorization ||
+        AUTH_ENDPOINT.test(originalRequest.url ?? '')
+      ) {
+        return Promise.reject(error);
       }
 
-      return Promise.reject(error);
+      originalRequest._retry = true;
+      const sentToken = String(sentAuthorization).replace(/^Bearer\s+/i, '');
+
+      try {
+        const token = await refreshSession(sentToken);
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        return instance(originalRequest);
+      } catch (refreshError) {
+        // Solo se cierra sesión si la API confirmó que terminó; un fallo de red no saca al usuario.
+        if (refreshError instanceof SessionExpiredError) endSession();
+        return Promise.reject(error);
+      }
     }
   );
 

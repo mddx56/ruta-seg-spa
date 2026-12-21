@@ -9,6 +9,7 @@ import {
   buildWsUrl,
   nextReconnectDelay,
   refreshAuthTokenShared,
+  SessionExpiredError,
   WS_CLOSE_INVALID_TOKEN,
   WS_CLOSE_TENANT_NOT_RESOLVED,
   WS_CLOSE_TOKEN_EXPIRED,
@@ -78,8 +79,12 @@ export function useNotificationsSocket() {
         await refreshAuthTokenShared();
         retryCountRef.current = 0;
         if (mounted) connect();
-      } catch {
-        logout();
+      } catch (err) {
+        if (err instanceof SessionExpiredError) {
+          logout();
+        } else {
+          scheduleReconnect();
+        }
       }
     }
 

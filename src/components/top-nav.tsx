@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils'
 import { MenuIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from './custom/button'
-import { useAuthStore } from '@/stores/auth-store'
-import permissions from '@/data/role-permissions.json'
+import { useAccess } from '@/hooks/use-access'
+import { isRouteAllowed } from '@/lib/menu'
 
 interface TopNavProps extends React.HTMLAttributes<HTMLElement> {
     links: {
@@ -20,16 +20,8 @@ interface TopNavProps extends React.HTMLAttributes<HTMLElement> {
 }
 
 export function TopNav({ className, links, ...props }: TopNavProps) {
-    const { user } = useAuthStore()
-
-    const userRole = (user?.role ? String(user.role) : 'user').trim().toLowerCase()
-    // @ts-ignore
-    const allowedLinks = permissions[userRole] || []
-
-    const filteredLinks = links.filter((link) => {
-        if (allowedLinks.includes('*')) return true
-        return allowedLinks.includes(link.title)
-    })
+    const access = useAccess()
+    const filteredLinks = links.filter((link) => isRouteAllowed(access, link.href))
 
     return (
         <>

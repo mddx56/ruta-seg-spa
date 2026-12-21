@@ -1,10 +1,17 @@
 import React from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, redirect } from "react-router-dom";
 import GeneralError from "./pages/errors/general-error";
 import NotFoundError from "./pages/errors/not-fount-error";
 import MaintenanceError from "./pages/errors/maintenance-error";
 import ProtectedRoute from "./components/protected-route";
 import { NuqsAdapter } from "nuqs/adapters/react-router/v6";
+import { useAuthStore } from "@/stores/auth-store";
+import { currentAccessToken } from "@/lib/session";
+
+const redirectIfAuthenticated = () => {
+  const { isAuthenticated } = useAuthStore.getState();
+  return isAuthenticated && currentAccessToken() ? redirect("/") : null;
+};
 
 const router = createBrowserRouter([
   {
@@ -15,6 +22,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/login",
+    loader: redirectIfAuthenticated,
     lazy: async () => {
       const SignIn = await import("./pages/auth/sign-in");
       return { Component: SignIn.default };
@@ -198,6 +206,12 @@ const router = createBrowserRouter([
         path: "iam/users",
         lazy: async () => ({
           Component: (await import("./pages/iam/user-roles")).default,
+        }),
+      },
+      {
+        path: "iam/simulator",
+        lazy: async () => ({
+          Component: (await import("./pages/iam/simulator")).default,
         }),
       },
       {

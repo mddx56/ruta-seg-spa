@@ -123,3 +123,18 @@ export type SyncResult = {
 
 export type CatalogOrder = { modules: string[]; interfaces: Record<string, string[]> };
 export type IamMode = 'tenant' | 'platform';
+
+export type SimulatedPermission = {
+  permission: string;
+  label: string;
+  granted: boolean;
+  scope?: 'own' | 'group' | 'tenant';
+  reason?: string;
+};
+
+export type SimulationResult = {
+  subject: string;
+  client: string;
+  all_access: boolean;
+  permissions: SimulatedPermission[];
+};

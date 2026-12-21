@@ -1,4 +1,5 @@
 import api from './api';
+import { CLIENT_WEB } from '@/lib/permissions';
 import {
   LoginRequest,
   LoginResponse,
@@ -22,7 +23,7 @@ export const authService = {
    * Automatically detects whether `identifier` is an email or username.
    */
   async login(identifier: string, password: string): Promise<LoginResponse> {
-    const payload: LoginRequest = { password };
+    const payload: LoginRequest = { password, client: CLIENT_WEB };
 
     if (isEmail(identifier)) {
       payload.email = identifier;

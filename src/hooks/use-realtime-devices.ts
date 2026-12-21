@@ -11,6 +11,7 @@ import {
   WS_CLOSE_CONNECTION_LIMIT,
   nextReconnectDelay,
   refreshAuthTokenShared,
+  SessionExpiredError,
 } from '@/lib/realtime-ws';
 
 const RESYNC_INTERVAL_MS = 60_000;
@@ -94,8 +95,12 @@ export function useRealtimeDevices() {
         retryCountRef.current = 0;
         if (mounted) connect();
       } catch (err) {
-        console.error('[WS] Error al refrescar token, cerrando sesión:', err);
-        logout();
+        if (err instanceof SessionExpiredError) {
+          logout();
+        } else {
+          console.warn('[WS] No se pudo refrescar el token, se reintenta:', err);
+          scheduleReconnect();
+        }
       }
     }
 

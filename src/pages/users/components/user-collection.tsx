@@ -10,6 +10,7 @@ import { serverTableOptions, type ServerPagination } from "@/components/data-vie
 import type { ViewMode } from "@/components/data-view/use-view-mode";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/schemas";
+import type { UserPermissions } from "../lib/use-user-permissions";
 import { ColumnVisibility } from "@/components/data-view/column-visibility";
 import { UserRowMenu, type UserActions } from "./user-actions";
 import { UserCard, UserCardSkeleton } from "./user-card";
@@ -22,7 +23,7 @@ interface UserCollectionProps {
     mode: ViewMode;
     isLoading: boolean;
     isFetching: boolean;
-    isAdmin: boolean;
+    permissions: UserPermissions;
     actions: UserActions;
     empty: ReactNode;
     pagination: ServerPagination;
@@ -30,7 +31,7 @@ interface UserCollectionProps {
 
 const registeredAt = (user: User) => (user.created_at ? format(new Date(user.created_at), "dd MMM yyyy", { locale: es }) : "—");
 
-export function UserCollection({ users = NO_USERS, mode, isLoading, isFetching, isAdmin, actions, empty, pagination }: UserCollectionProps) {
+export function UserCollection({ users = NO_USERS, mode, isLoading, isFetching, permissions, actions, empty, pagination }: UserCollectionProps) {
     const columns = useMemo<ColumnDef<User>[]>(
         () => [
             { id: "user", header: "Usuario", cell: ({ row }) => <UserIdentity user={row.original} />, enableHiding: false, meta: { className: "min-w-[220px]" } },
@@ -38,18 +39,18 @@ export function UserCollection({ users = NO_USERS, mode, isLoading, isFetching, 
             { id: "role", header: "Rol", cell: ({ row }) => <RoleBadge user={row.original} />, meta: { label: "Rol" } },
             { id: "verified", header: "Verificación", cell: ({ row }) => <VerifiedBadge verified={row.original.is_verified} />, meta: { label: "Verificación" } },
             { id: "state", header: "Estado", cell: ({ row }) => <StateBadge user={row.original} />, meta: { label: "Estado" } },
-            ...(isAdmin
+            ...(permissions.canManage
                 ? [{ id: "created", header: "Registro", cell: ({ row }) => <span className="whitespace-nowrap text-sm">{registeredAt(row.original)}</span>, meta: { label: "Registro" } } as ColumnDef<User>]
                 : []),
             {
                 id: "actions",
                 header: ({ table }) => <ColumnVisibility table={table} />,
-                cell: ({ row }) => <UserRowMenu user={row.original} actions={actions} isAdmin={isAdmin} />,
+                cell: ({ row }) => <UserRowMenu user={row.original} actions={actions} permissions={permissions} />,
                 enableHiding: false,
                 meta: { className: "w-[70px]" },
             },
         ],
-        [isAdmin, actions],
+        [permissions, actions],
     );
 
     const visibility = usePersistedColumnVisibility("users");
@@ -72,7 +73,7 @@ export function UserCollection({ users = NO_USERS, mode, isLoading, isFetching, 
                 onRowClick={actions.onView}
                 empty={empty}
                 cardSkeleton={<UserCardSkeleton />}
-                renderCard={(user) => <UserCard user={user} actions={actions} isAdmin={isAdmin} />}
+                renderCard={(user) => <UserCard user={user} actions={actions} permissions={permissions} />}
             />
             {users.length > 0 && <DataPagination table={table} total={pagination.data?.total ?? 0} pageSizes={pagination.sizes} />}
         </div>

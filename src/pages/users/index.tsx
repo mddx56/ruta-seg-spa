@@ -8,9 +8,7 @@ import { DataPage } from "@/components/data-view/data-page";
 import { EmptyState } from "@/components/data-view/empty-state";
 import { useViewMode } from "@/components/data-view/use-view-mode";
 import { Button } from "@/components/ui/button";
-import { isAdminRole } from "@/lib/roles";
 import { userService } from "@/services/user-service";
-import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types/schemas";
 import type { UserActions } from "./components/user-actions";
 import { UserCollection } from "./components/user-collection";
@@ -20,6 +18,7 @@ import { ResetPasswordDialog } from "./components/reset-password-dialog";
 import { UserToolbar } from "./components/user-toolbar";
 import { PAGE_SIZES, toListParams, useUserFilters } from "./lib/use-user-filters";
 import { useUserActions } from "./lib/use-user-actions";
+import { useUserPermissions } from "./lib/use-user-permissions";
 
 type Dialog =
     | { type: "form"; user?: User }
@@ -30,7 +29,7 @@ export default function UsersPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const { id: detailId } = useParams<{ id: string }>();
-    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role));
+    const permissions = useUserPermissions();
 
     const [filters, setFilters] = useUserFilters();
     const [mode, setMode] = useViewMode("users", "lista");
@@ -89,7 +88,7 @@ export default function UsersPage() {
                     mode={mode}
                     isLoading={isLoading}
                     isFetching={isFetching}
-                    isAdmin={isAdmin}
+                    permissions={permissions}
                     actions={actions}
                     empty={
                         <EmptyState
@@ -121,7 +120,7 @@ export default function UsersPage() {
                     open={!!detailId}
                     user={listedUser ?? fetchedUser}
                     isLoading={detailLoading}
-                    isAdmin={isAdmin}
+                    permissions={permissions}
                     actions={actions}
                     onClose={closeDetail}
                 />

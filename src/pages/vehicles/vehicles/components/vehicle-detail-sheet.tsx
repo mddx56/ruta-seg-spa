@@ -1,9 +1,10 @@
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { MapPin, Pencil, QrCode, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Plus, QrCode, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { DetailField as Field } from "@/components/data-view/detail-field";
+import { Can } from "@/components/can";
 import { VehiclePhotos } from "@/components/photos/vehicle-photos";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CATEGORY_LABELS } from "@/lib/device-category";
 import { toDeviceDto } from "@/lib/device-selection";
+import { P } from "@/lib/permissions";
 import { useDeviceStore } from "@/stores/device-store";
 import type { CategorizedDevice } from "@/types/categorized-device";
 import type { Vehicle } from "@/types/vehicles";
@@ -125,9 +127,14 @@ export function VehicleDetailSheet({ open, vehicle, isLoading, live, hexByName, 
                                         </Button>
                                     </>
                                 ) : (
-                                    <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                                        Este vehículo no tiene un dispositivo instalado.
-                                    </p>
+                                    <div className="space-y-3 rounded-md border border-dashed p-4">
+                                        <p className="text-sm text-muted-foreground">Este vehículo no tiene un dispositivo instalado.</p>
+                                        <Can permission={P.installations.create}>
+                                            <Button size="sm" onClick={() => navigate(`/device-installations?instalar=${vehicle.id}`)}>
+                                                <Plus className="mr-2 h-4 w-4" /> Instalar dispositivo
+                                            </Button>
+                                        </Can>
+                                    </div>
                                 )}
                             </TabsContent>
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { User } from "@/types/schemas";
+import type { UserPermissions } from "../lib/use-user-permissions";
 import type { UserActions } from "./user-actions";
 import { RoleBadge, StateBadge, UserAvatar, VerifiedBadge } from "./user-cells";
 
@@ -16,7 +17,7 @@ interface UserDetailSheetProps {
     open: boolean;
     user?: User;
     isLoading: boolean;
-    isAdmin: boolean;
+    permissions: UserPermissions;
     actions: Omit<UserActions, "onView">;
     onClose: () => void;
 }
@@ -38,7 +39,7 @@ function Section({ children }: { children: ReactNode }) {
     return <dl className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">{children}</dl>;
 }
 
-export function UserDetailSheet({ open, user, isLoading, isAdmin, actions, onClose }: UserDetailSheetProps) {
+export function UserDetailSheet({ open, user, isLoading, permissions, actions, onClose }: UserDetailSheetProps) {
     return (
         <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-md">
@@ -68,18 +69,20 @@ export function UserDetailSheet({ open, user, isLoading, isAdmin, actions, onClo
                             <Button size="sm" onClick={() => actions.onEdit(user)}>
                                 <Pencil className="mr-2 h-4 w-4" /> Editar
                             </Button>
-                            {isAdmin && (
-                                <>
-                                    <Button size="sm" variant="outline" onClick={() => actions.onResetPassword(user)}>
-                                        <KeyRound className="mr-2 h-4 w-4" /> Contraseña
-                                    </Button>
-                                    <Button size="sm" variant="outline" onClick={() => actions.onToggleBlocked(user)}>
-                                        <Ban className="mr-2 h-4 w-4" /> {user.is_blocked ? "Desbloquear" : "Bloquear"}
-                                    </Button>
-                                    <Button size="sm" variant="outline" onClick={() => actions.onToggleStatus(user)}>
-                                        <Power className="mr-2 h-4 w-4" /> {user.status === false ? "Habilitar" : "Deshabilitar"}
-                                    </Button>
-                                </>
+                            {permissions.canResetPassword && (
+                                <Button size="sm" variant="outline" onClick={() => actions.onResetPassword(user)}>
+                                    <KeyRound className="mr-2 h-4 w-4" /> Contraseña
+                                </Button>
+                            )}
+                            {permissions.canBlock && (
+                                <Button size="sm" variant="outline" onClick={() => actions.onToggleBlocked(user)}>
+                                    <Ban className="mr-2 h-4 w-4" /> {user.is_blocked ? "Desbloquear" : "Bloquear"}
+                                </Button>
+                            )}
+                            {permissions.canChangeStatus && (
+                                <Button size="sm" variant="outline" onClick={() => actions.onToggleStatus(user)}>
+                                    <Power className="mr-2 h-4 w-4" /> {user.status === false ? "Habilitar" : "Deshabilitar"}
+                                </Button>
                             )}
                         </div>
 

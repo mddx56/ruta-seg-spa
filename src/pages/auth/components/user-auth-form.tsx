@@ -22,6 +22,7 @@ import { toast } from 'react-hot-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertCircle, Mail, ArrowLeft } from 'lucide-react'
 import { appendTenantQuery } from '@/lib/tenant'
+import { startSession } from '@/lib/session-start'
 import { usePublicTenant } from '@/hooks/use-public-tenant'
 import { isGoogleLoginEnabled } from '@/types/tenants'
 
@@ -35,6 +36,7 @@ interface UserAuthFormProps extends HTMLAttributes<HTMLDivElement> {}
 const loginSchema = z.object({
     identifier: z
         .string()
+        .trim()
         .min(1, 'Ingrese su email o usuario')
         .min(4, 'Mínimo 4 caracteres')
         .regex(/^\S+$/, 'Sin espacios'),
@@ -46,7 +48,7 @@ const loginSchema = z.object({
 
 const signupSchema = z.object({
     name: z.string().min(2, 'Mínimo 2 caracteres').max(100, 'Máximo 100 caracteres'),
-    email: z.string().email('Email inválido'),
+    email: z.string().trim().toLowerCase().email('Email inválido'),
     password: z.string().min(4, 'Mínimo 4 caracteres'),
     username: z
         .string()
@@ -64,7 +66,7 @@ const signupSchema = z.object({
 })
 
 const forgotSchema = z.object({
-    email: z.string().email('Email inválido'),
+    email: z.string().trim().toLowerCase().email('Email inválido'),
 })
 
 const verifyEmailSchema = z.object({
@@ -236,9 +238,8 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
         try {
             const res = await authService.login(data.identifier, data.password)
             if (res.status && res.data) {
-                const { access_token, refresh_token, user } = res.data
-                login(access_token, user, refresh_token)
-                toast.success(`Bienvenido, ${user.name}!`, { position: 'bottom-right' })
+                startSession(res.data)
+                toast.success(`Bienvenido, ${res.data.user.name}!`, { position: 'bottom-right' })
                 setTimeout(() => navigate('/'), 500)
             } else {
                 setError(responseError(res))

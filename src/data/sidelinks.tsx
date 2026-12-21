@@ -39,15 +39,21 @@ import {
   ListTree,
   Palette,
   Layers,
+  FlaskConical,
 } from "lucide-react";
 import { JSX } from "react";
+
+import { P } from "@/lib/permissions";
 
 export interface NavLink {
   title: string;
   label?: string;
   href: string;
   icon: JSX.Element;
-  superAdminOnly?: boolean;
+  /** Permiso `view` que el rol debe tener para ver el enlace. Sin permiso, el enlace es libre. */
+  permission?: string;
+  /** El enlace se oculta si el rol tiene este permiso (evita duplicar «Mis vehículos» junto a «Vehículos»). */
+  hideWhenPermission?: string;
 }
 
 export interface SideLink extends NavLink {
@@ -61,6 +67,7 @@ export const sectionOrder = ["Operación", "Flota", "Negocio", "Sistema"];
 export const sidelinks: SideLink[] = [
   {
     title: "Dashboard",
+    permission: P.dashboard.view,
     section: "Operación",
     label: "",
     href: "/dashboard",
@@ -68,6 +75,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Monitoreo",
+    permission: P.monitoring.live,
     section: "Operación",
     label: "",
     href: "/maps",
@@ -76,12 +84,14 @@ export const sidelinks: SideLink[] = [
   {
     title: "Historial",
     section: "Operación",
+    permission: P.monitoring.history,
     label: "",
     href: "/history",
     icon: <History />,
   },
   {
     title: "Posiciones",
+    permission: P.monitoring.positions,
     section: "Operación",
     label: "",
     href: "/positions",
@@ -99,36 +109,42 @@ export const sidelinks: SideLink[] = [
         label: "",
         href: "/#",
         icon: <Handshake />,
+        permission: P.sales.subscriptions,
       },
       {
         title: "Cupones",
         label: "",
         href: "/#",
         icon: <TicketCheck />,
+        permission: P.sales.coupons,
       },
       {
         title: "Descuentos",
         label: "",
         href: "/#",
         icon: <PiggyBank />,
+        permission: P.sales.discounts,
       },
       {
         title: "Planes",
         label: "",
         href: "/#",
         icon: <Gem />,
+        permission: P.sales.plans,
       },
     ],
   },
   {
     title: "Usuarios",
     section: "Negocio",
+    permission: P.users.view,
     label: "",
     href: "/users",
     icon: <Users />,
   },
   {
     title: "Dispositivos",
+    permission: P.devices.view,
     section: "Flota",
     label: "",
     href: "/devices",
@@ -136,6 +152,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Instalaciones",
+    permission: P.installations.view,
     section: "Flota",
     label: "",
     href: "/device-installations",
@@ -143,6 +160,8 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Mis vehículos",
+    permission: P.fleet.myVehicles,
+    hideWhenPermission: P.fleet.vehicles,
     section: "Flota",
     label: "",
     href: "/my-vehicles",
@@ -160,36 +179,42 @@ export const sidelinks: SideLink[] = [
         label: "",
         href: "/makes",
         icon: <Warehouse />,
+        permission: P.fleet.makes,
       },
       {
         title: "Modelos",
         label: "",
         href: "/models",
         icon: <Container />,
+        permission: P.fleet.models,
       },
       {
         title: "Tipos",
         label: "",
         href: "/vehicle-types",
         icon: <CarTaxiFront />,
+        permission: P.fleet.vehicleTypes,
       },
       {
         title: "Subtipos",
         label: "",
         href: "/vehicle-subtypes",
         icon: <Layers />,
+        permission: P.fleet.vehicleTypes,
       },
       {
         title: "Colores",
         label: "",
         href: "/vehicle-colors",
         icon: <Palette />,
+        permission: P.fleet.models,
       },
       {
         title: "Vehiculos",
         label: "",
         href: "/vehicles",
         icon: <Car />,
+        permission: P.fleet.vehicles,
       },
     ],
   },
@@ -205,42 +230,49 @@ export const sidelinks: SideLink[] = [
         label: "",
         href: "/micros/live-map",
         icon: <LocateFixed />,
+        permission: P.micros.liveMap,
       },
       {
         title: "Rutas",
         label: "",
         href: "/micros/routes",
         icon: <Repeat />,
+        permission: P.micros.routes,
       },
       {
         title: "Geocercas",
         label: "",
         href: "/micros/geofences",
         icon: <MapPin />,
+        permission: P.micros.geofences,
       },
       {
         title: "Tarifas",
         label: "",
         href: "/micros/fares",
         icon: <CircleDollarSign />,
+        permission: P.micros.fares,
       },
       {
         title: "Asignaciones",
         label: "",
         href: "/micros/assignments",
         icon: <Container />,
+        permission: P.micros.assignments,
       },
       {
         title: "Vueltas",
         label: "",
         href: "/micros/laps",
         icon: <RefreshCcw />,
+        permission: P.micros.laps,
       },
       {
         title: "Multas",
         label: "",
         href: "/micros/fines",
         icon: <Ban />,
+        permission: P.micros.fines,
       },
     ],
   },
@@ -256,23 +288,27 @@ export const sidelinks: SideLink[] = [
         label: "",
         href: "/geocercas",
         icon: <MapPin />,
+        permission: P.alarms.rules,
       },
       {
         title: "Reglas",
         label: "",
         href: "/alarm-rules",
         icon: <Wrench />,
+        permission: P.alarms.rules,
       },
       {
         title: "Historial de eventos",
         label: "",
         href: "/alarm-events",
         icon: <BellRing />,
+        permission: P.alarms.rules,
       },
     ],
   },
   {
     title: "Mis alarmas",
+    hideWhenPermission: P.alarms.rules,
     section: "Operación",
     label: "",
     href: "/my-alarms",
@@ -283,23 +319,27 @@ export const sidelinks: SideLink[] = [
         label: "",
         href: "/geocercas",
         icon: <MapPin />,
+        permission: P.alarms.mine,
       },
       {
         title: "Mis reglas",
         label: "",
         href: "/alarm-rules",
         icon: <Wrench />,
+        permission: P.alarms.mine,
       },
       {
         title: "Mis eventos",
         label: "",
         href: "/alarm-events",
         icon: <BellRing />,
+        permission: P.alarms.mine,
       },
     ],
   },
   {
     title: "Analisis",
+    permission: P.analysis.view,
     section: "Operación",
     label: "",
     href: "/analysis",
@@ -307,6 +347,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Configuraciones",
+    permission: P.settings.view,
     section: "Sistema",
     label: "",
     href: "/settings",
@@ -314,6 +355,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Log Socket",
+    permission: P.platform.logSocket,
     section: "Sistema",
     label: "",
     href: "/log-socket",
@@ -321,6 +363,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Versión App",
+    permission: P.platform.appVersions,
     section: "Sistema",
     label: "",
     href: "/app-version",
@@ -328,6 +371,7 @@ export const sidelinks: SideLink[] = [
   },
   {
     title: "Backup",
+    permission: P.platform.backup,
     section: "Sistema",
     label: "",
     href: "/backup",
@@ -336,6 +380,7 @@ export const sidelinks: SideLink[] = [
   {
     title: "Notificaciones",
     section: "Sistema",
+    permission: P.notifications.view,
     label: "",
     href: "/notifications",
     icon: <Bell />,
@@ -343,6 +388,7 @@ export const sidelinks: SideLink[] = [
   {
     title: "Empresas",
     section: "Sistema",
+    permission: P.platform.tenants,
     label: "",
     href: "/tenants",
     icon: <Building2 />,
@@ -354,13 +400,14 @@ export const sidelinks: SideLink[] = [
     href: "/iam/roles",
     icon: <ShieldCheck />,
     sub: [
-      { title: "Roles", label: "", href: "/iam/roles", icon: <KeyRound /> },
-      { title: "Usuarios y roles", label: "", href: "/iam/users", icon: <UserCog /> },
-      { title: "Auditoría", label: "", href: "/iam/audit", icon: <ScrollText /> },
-      { title: "Plantillas de rol", label: "", href: "/platform/templates", icon: <LayoutTemplate />, superAdminOnly: true },
-      { title: "Acceso por empresa", label: "", href: "/platform/access", icon: <Building2 />, superAdminOnly: true },
-      { title: "Catálogo", label: "", href: "/platform/catalog", icon: <ListTree />, superAdminOnly: true },
-      { title: "Auditoría global", label: "", href: "/platform/audit", icon: <ScrollText />, superAdminOnly: true },
+      { title: "Roles", label: "", href: "/iam/roles", icon: <KeyRound />, permission: P.iam.roles },
+      { title: "Usuarios y roles", label: "", href: "/iam/users", icon: <UserCog />, permission: P.users.assignRole },
+      { title: "Simulador", label: "", href: "/iam/simulator", icon: <FlaskConical />, permission: P.iam.simulator },
+      { title: "Auditoría", label: "", href: "/iam/audit", icon: <ScrollText />, permission: P.iam.audit },
+      { title: "Plantillas de rol", label: "", href: "/platform/templates", icon: <LayoutTemplate />, permission: P.platform.templates },
+      { title: "Acceso por empresa", label: "", href: "/platform/access", icon: <Building2 />, permission: P.platform.manageAccess },
+      { title: "Catálogo", label: "", href: "/platform/catalog", icon: <ListTree />, permission: P.platform.catalog },
+      { title: "Auditoría global", label: "", href: "/platform/audit", icon: <ScrollText />, permission: P.platform.audit },
     ],
   },
 ];

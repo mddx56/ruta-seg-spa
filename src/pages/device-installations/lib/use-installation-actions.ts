@@ -9,24 +9,27 @@ const AFFECTED_QUERIES = [["device-installations"], ["vehicles-simple"], ["devic
 
 export function useInstallationActions() {
     const queryClient = useQueryClient();
-    const refresh = () => Promise.all(AFFECTED_QUERIES.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    const refresh = () => Promise.all(AFFECTED_QUERIES.map((queryKey) => queryClient.invalidateQueries({ queryKey }, { throwOnError: true })));
+
+    const notifyDone = async (message: string) => {
+        try {
+            await refresh();
+            toast.success(message);
+        } catch {
+            toast.error(`${message} No pudimos actualizar la lista: recarga la página.`);
+        }
+    };
 
     // Sin onError: el formulario decide si marca un campo o muestra el aviso.
     const install = useMutation({
         mutationFn: (values: DeviceInstallationFormValues) => deviceInstallationService.createInstallation(values),
-        onSuccess: () => {
-            refresh();
-            toast.success("Instalación registrada.");
-        },
+        onSuccess: () => notifyDone("Instalación registrada."),
     });
 
     const uninstall = useMutation({
         mutationFn: ({ id, values }: { id: string; values: DeviceUninstallFormValues }) =>
             deviceInstallationService.uninstallDevice(id, values),
-        onSuccess: () => {
-            refresh();
-            toast.success("Dispositivo desinstalado.");
-        },
+        onSuccess: () => notifyDone("Dispositivo desinstalado."),
     });
 
     return { install, uninstall };

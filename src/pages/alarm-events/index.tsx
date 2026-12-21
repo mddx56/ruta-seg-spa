@@ -27,6 +27,7 @@ import { useFocusVehicle } from '@/hooks/use-focus-vehicle'
 import { useEndUserView } from '@/pages/maps/lib/use-end-user-view'
 import { RULE_TYPE_LABELS } from '@/types/alarm-rules'
 import type { AlarmEvent } from '@/types/alarm-events'
+import { ALARM_LEVELS, LEVEL_PLURAL_LABELS, levelOf, type AlarmLevel } from '@/lib/alarm-level'
 import { EndUserEventTools } from './components/end-user-event-tools'
 import { EventLocationDialog } from './components/event-location-dialog'
 import {
@@ -44,6 +45,13 @@ const STATUS_OPTIONS = [
     { value: 'pending', label: 'Pendientes' },
     { value: 'resolved', label: 'Resueltos' },
     { value: 'all', label: 'Todos' },
+] as const
+
+type SeverityFilter = 'all' | AlarmLevel
+
+const SEVERITY_OPTIONS = [
+    { value: 'all', label: 'Todas' },
+    ...ALARM_LEVELS.map((level) => ({ value: level, label: LEVEL_PLURAL_LABELS[level] })),
 ] as const
 
 const ALL_TYPES = 'all'
@@ -85,6 +93,7 @@ export default function AlarmEventsPage() {
     const [mode] = useViewMode('alarm-events', 'lista')
     const [status, setStatus] = useState<StatusFilter>('pending')
     const [typeCode, setTypeCode] = useState(ALL_TYPES)
+    const [severity, setSeverity] = useState<SeverityFilter>('all')
     const [locating, setLocating] = useState<AlarmEvent | null>(null)
     const [resolving, setResolving] = useState<AlarmEvent | null>(null)
     const [notes, setNotes] = useState('')
@@ -169,7 +178,11 @@ export default function AlarmEventsPage() {
         [actions],
     )
 
-    const events = data?.data?.items
+    const items = data?.data?.items
+    const events = useMemo(
+        () => (endUser && severity !== 'all' ? items?.filter((event) => levelOf(event) === severity) : items),
+        [items, endUser, severity],
+    )
 
     return (
         <DataPage
@@ -185,6 +198,11 @@ export default function AlarmEventsPage() {
                 <ToolbarSection>
                     <SegmentedFilter label="Estado" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
                 </ToolbarSection>
+                {endUser && (
+                    <ToolbarSection>
+                        <SegmentedFilter label="Severidad" options={SEVERITY_OPTIONS} value={severity} onChange={setSeverity} />
+                    </ToolbarSection>
+                )}
                 <ToolbarSection>
                     <Select value={typeCode} onValueChange={setTypeCode}>
                         <SelectTrigger className="h-8 w-[200px] border-0 shadow-none" aria-label="Tipo de evento">

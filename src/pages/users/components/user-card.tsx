@@ -1,21 +1,22 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { User } from "@/types/schemas";
+import type { UserPermissions } from "../lib/use-user-permissions";
 import { UserRowMenu, type UserActions } from "./user-actions";
 import { ContactCell, RoleBadge, StateBadge, UserIdentity } from "./user-cells";
 
 interface UserCardProps {
     user: User;
     actions: UserActions;
-    isAdmin: boolean;
+    permissions: UserPermissions;
 }
 
-export function UserCard({ user, actions, isAdmin }: UserCardProps) {
+export function UserCard({ user, actions, permissions }: UserCardProps) {
     return (
         <Card className="cursor-pointer space-y-3 p-3 transition-shadow hover:shadow-md" onClick={() => actions.onView(user)}>
             <div className="flex items-start justify-between gap-2">
                 <UserIdentity user={user} />
-                <UserRowMenu user={user} actions={actions} isAdmin={isAdmin} compact />
+                <UserRowMenu user={user} actions={actions} permissions={permissions} compact />
             </div>
             <ContactCell user={user} />
             <div className="flex flex-wrap gap-1.5">

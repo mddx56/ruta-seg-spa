@@ -17,7 +17,7 @@ const NO_VEHICLES: Vehicle[] = [];
 const NO_LIVE = new Map<string, CategorizedDevice>();
 
 interface VehicleCollectionProps {
-    vehicles?: Vehicle[];
+    vehicles?: Vehicle[] | null;
     mode: ViewMode;
     isLoading: boolean;
     isFetching?: boolean;
@@ -31,7 +31,7 @@ interface VehicleCollectionProps {
 }
 
 export function VehicleCollection({
-    vehicles = NO_VEHICLES,
+    vehicles: vehiclesProp,
     mode,
     isLoading,
     isFetching,
@@ -43,6 +43,7 @@ export function VehicleCollection({
     empty,
     pagination,
 }: VehicleCollectionProps) {
+    const vehicles = vehiclesProp ?? NO_VEHICLES;
     const columns = useVehicleColumns({ showOwner, hexByName, live, actions });
     const visibility = usePersistedColumnVisibility("vehicles");
 

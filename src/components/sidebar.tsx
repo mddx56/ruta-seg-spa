@@ -1,38 +1,23 @@
 import { MenuIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import permissions from '@/data/role-permissions.json'
-import { sidelinks } from '@/data/sidelinks'
+import { useVisibleLinks } from '@/hooks/use-access'
+import { usePendingAlerts } from '@/hooks/use-pending-alerts'
 import { useTenantBrand } from '@/hooks/use-tenant-branding'
-import { isSuperAdminRole } from '@/lib/roles'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/stores/auth-store'
+import { useEndUserView } from '@/pages/maps/lib/use-end-user-view'
+import { EndUserSidebar } from './end-user-sidebar'
+import { withPendingBadge } from './end-user-sidebar/pending-badge'
 import Nav from './nav'
 import { SidebarUser } from './sidebar-user'
 
 interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
     isCollapsed: boolean
     setIsCollapsed: (collapsed: boolean) => void
-}
-
-function useVisibleLinks() {
-    const role = useAuthStore((state) => state.user?.role)
-
-    return useMemo(() => {
-        const userRole = (role ? String(role) : 'user').trim().toLowerCase()
-        const allowed = (permissions as Record<string, string[]>)[userRole] ?? []
-        const isSuperAdmin = isSuperAdminRole(role)
-
-        return sidelinks
-            .filter((link) => allowed.includes('*') || allowed.includes(link.title))
-            .map((link) =>
-                link.sub ? { ...link, sub: link.sub.filter((item) => !item.superAdminOnly || isSuperAdmin) } : link,
-            )
-    }, [role])
 }
 
 function Brand({ isCollapsed }: { isCollapsed: boolean }) {
@@ -60,7 +45,10 @@ interface SidebarBodyProps {
 }
 
 function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyProps) {
-    const links = useVisibleLinks()
+    const endUser = useEndUserView()
+    const { data: pending } = usePendingAlerts(endUser)
+    const visible = useVisibleLinks()
+    const links = endUser ? withPendingBadge(visible, pending?.length ?? 0) : visible
 
     return (
         <div className='flex h-full min-h-0 flex-col bg-background'>
@@ -70,6 +58,7 @@ function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyPro
 
             <ScrollArea type='hover' className='min-h-0 flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block'>
                 <Nav isCollapsed={isCollapsed} closeNav={closeNav} links={links} />
+                {endUser && <EndUserSidebar isCollapsed={isCollapsed} />}
             </ScrollArea>
 
             <SidebarUser isCollapsed={isCollapsed} onToggleCollapse={onToggleCollapse} />

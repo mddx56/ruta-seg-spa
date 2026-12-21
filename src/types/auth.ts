@@ -1,3 +1,6 @@
+import type { Access } from '@/types/access';
+import type { CategorizedDevice } from '@/types/categorized-device';
+
 export interface User {
   id: string;
   name: string;
@@ -16,6 +19,7 @@ export interface LoginRequest {
   email?: string;
   username?: string;
   password: string;
+  client: string;
 }
 
 export interface LoginResponse {
@@ -27,6 +31,9 @@ export interface LoginResponse {
     refresh_token: string;
     user: User;
     app: any | null;
+    client: string;
+    access?: Access;
+    vehicles?: CategorizedDevice[] | null;
   };
 }
 
@@ -37,6 +44,7 @@ export interface RefreshTokenResponse {
     access_token: string;
     refresh_token: string;
     user?: User;
+    access?: Access;
   };
 }
 
@@ -116,9 +124,11 @@ export interface ResetPasswordResponse {
 export interface AuthState {
   token: string | null;
   user: User | null;
+  access: Access | null;
   isAuthenticated: boolean;
   pendingEmail: string | null;
-  login: (token: string, user: User, refreshToken?: string) => void;
+  login: (token: string, user: User, refreshToken?: string, access?: Access | null) => void;
+  setAccess: (access: Access | null) => void;
   logout: () => void;
   setUser: (user: User) => void;
   getToken: () => string | null;

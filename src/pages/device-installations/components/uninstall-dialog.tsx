@@ -4,11 +4,12 @@ import { useForm } from "react-hook-form";
 import { toast } from "react-hot-toast";
 
 import { FormDialog } from "@/components/custom/form-dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { getErrorMessage } from "@/lib/api-error";
 import { deviceUninstallSchema, type DeviceUninstallFormValues } from "@/types/schemas";
 import type { DeviceInstallation } from "@/types/installations";
+import { UNINSTALL_REASONS } from "../lib/reasons";
+import { ReasonField } from "./reason-field";
 
 const FORM_ID = "uninstall-form";
 const EMPTY: DeviceUninstallFormValues = { removal_reason: "" };
@@ -54,9 +55,13 @@ export function UninstallDialog({ installation, onClose, onConfirm, loading }: U
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Motivo de la desinstalación</FormLabel>
-                                <FormControl>
-                                    <Textarea disabled={loading} maxLength={50} placeholder="Ej: Falla del equipo, cambio de vehículo" {...field} />
-                                </FormControl>
+                                <ReasonField
+                                    value={field.value}
+                                    onChange={field.onChange}
+                                    options={UNINSTALL_REASONS}
+                                    placeholder="Seleccionar motivo"
+                                    disabled={loading}
+                                />
                                 <FormMessage />
                             </FormItem>
                         )}

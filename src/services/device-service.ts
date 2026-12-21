@@ -84,14 +84,14 @@ export const deviceService = {
         return [];
     },
 
-    async getDevicesSimple(available: boolean = false): Promise<{ imei: string }[]> {
+    async getDevicesSimple(available: boolean = false): Promise<{ imei: string; model?: string }[]> {
         const response = await api.get('devices/simple', {
             params: { available }
         });
-        if (response.data && Array.isArray(response.data.data)) {
-            return response.data.data;
+        if (!Array.isArray(response.data?.data)) {
+            throw new Error('Respuesta inválida al listar dispositivos.');
         }
-        return [];
+        return response.data.data;
     },
 
     async getDevice(imei: string): Promise<Device> {
@@ -157,6 +157,10 @@ export const deviceService = {
      */
     async deleteDevice(imei: string): Promise<ApiMessage> {
         const response = await api.patch<ApiMessage>(`devices/${imei}/status`);
+        return response.data;
+    },
+    async transferDevice(imei: string, tenantId: string): Promise<ApiMessage> {
+        const response = await api.post<ApiMessage>(`devices/${imei}/transfer`, { tenant_id: tenantId });
         return response.data;
     },
     async getUserDevices(userId: string): Promise<UserDevicesResponse['data']> {

@@ -10,9 +10,9 @@ import { EmptyState } from "@/components/data-view/empty-state";
 import { useViewMode } from "@/components/data-view/use-view-mode";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api-error";
-import { isAdminRole, ROLE_INSTALLER } from "@/lib/roles";
+import { P } from "@/lib/permissions";
 import { deviceService } from "@/services/device-service";
-import { useAuthStore } from "@/stores/auth-store";
+import { usePermission } from "@/hooks/use-access";
 import type { Device } from "@/types/schemas";
 import type { DeviceActions } from "./components/device-actions";
 import { DeviceCollection } from "./components/device-collection";
@@ -21,6 +21,7 @@ import { DeviceExportModal } from "./components/device-export-modal";
 import { DeviceImportModal } from "./components/device-import-modal";
 import { DeviceModal } from "./components/device-modal";
 import { DeviceQrModal } from "./components/device-qr-modal";
+import { DeviceTransferModal } from "./components/device-transfer-modal";
 import { DeviceToolbar } from "./components/device-toolbar";
 import { exportDevicesToExcel } from "./lib/export-devices";
 import { PAGE_SIZES, sortingOf, statusOf, useDeviceFilters } from "./lib/use-device-filters";
@@ -29,7 +30,7 @@ type DeviceDetail = ComponentProps<typeof DeviceDetailModal>["data"];
 
 type Dialog =
     | { type: "form"; device?: Device }
-    | { type: "toggle" | "qr" | "detail"; device: Device }
+    | { type: "toggle" | "qr" | "detail" | "transfer"; device: Device }
     | { type: "export" }
     | { type: "import" }
     | null;
@@ -42,8 +43,8 @@ async function fetchDetail(imei: string): Promise<DeviceDetail> {
 export default function DevicePage() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
-    const role = useAuthStore((state) => (state.user?.role ? String(state.user.role).trim().toLowerCase() : ""));
-    const isAllowed = !role || isAdminRole(role) || role === ROLE_INSTALLER;
+    const isAllowed = usePermission(P.devices.view);
+    const canTransfer = usePermission(P.platform.transferDevice);
 
     const [filters, setFilters] = useDeviceFilters();
     const [mode, setMode] = useViewMode("devices", "lista");
@@ -90,6 +91,16 @@ export default function DevicePage() {
         onError: (error) => toast.error(getErrorMessage(error)),
     });
 
+    const transfer = useMutation({
+        mutationFn: ({ device, tenantId }: { device: Device; tenantId: string }) => deviceService.transferDevice(device.imei, tenantId),
+        onSuccess: () => {
+            refresh();
+            toast.success("Dispositivo transferido.");
+            closeDialog();
+        },
+        onError: (error) => toast.error(getErrorMessage(error)),
+    });
+
     const exportExcel = useMutation({
         mutationFn: exportDevicesToExcel,
         onSuccess: () => {
@@ -105,8 +116,9 @@ export default function DevicePage() {
             onEdit: (device) => setDialog({ type: "form", device }),
             onShowQr: (device) => setDialog({ type: "qr", device }),
             onToggleStatus: (device) => setDialog({ type: "toggle", device }),
+            onTransfer: canTransfer ? (device) => setDialog({ type: "transfer", device }) : undefined,
         }),
-        [],
+        [canTransfer],
     );
 
     if (!isAllowed) return null;
@@ -176,6 +188,14 @@ export default function DevicePage() {
             <DeviceDetailModal isOpen={dialog?.type === "detail"} onClose={closeDialog} data={detail ?? null} loading={detailLoading} />
 
             <DeviceQrModal isOpen={dialog?.type === "qr"} onClose={closeDialog} device={dialog?.type === "qr" ? dialog.device : null} />
+
+            <DeviceTransferModal
+                isOpen={dialog?.type === "transfer"}
+                onClose={closeDialog}
+                device={dialog?.type === "transfer" ? dialog.device : null}
+                loading={transfer.isPending}
+                onConfirm={(tenantId) => target && transfer.mutate({ device: target, tenantId })}
+            />
 
             <AlertModal
                 isOpen={dialog?.type === "toggle"}

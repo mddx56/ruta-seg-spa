@@ -18,6 +18,7 @@ export function useInstallationFilters() {
                 size: parseAsInteger.withDefault(size),
                 estado: parseAsStringLiteral(INSTALLATION_STATUSES),
                 ver: parseAsString,
+                instalar: parseAsString,
             }),
         [size],
     );

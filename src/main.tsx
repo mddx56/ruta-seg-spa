@@ -10,6 +10,7 @@ import { createQueryClient } from '@/lib/query-client'
 import { useAuthStore } from '@/stores/auth-store'
 import { captureTenantFromUrl } from '@/lib/tenant'
 import { TenantBranding } from '@/components/tenant-branding'
+import { startSessionKeeper } from '@/lib/session'
 
 
 const queryClient = createQueryClient()
@@ -18,6 +19,7 @@ captureTenantFromUrl()
 
 // Initialize auth store from localStorage
 useAuthStore.getState().initialize()
+startSessionKeeper()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

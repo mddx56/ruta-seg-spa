@@ -15,7 +15,7 @@ import { SortableHeader } from '@/components/data-view/sortable-header'
 import { useViewMode } from '@/components/data-view/use-view-mode'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/api-error'
-import { isAdminRole } from '@/lib/roles'
+import { P } from '@/lib/permissions'
 import {
     createAlarmRule,
     deleteAlarmRule,
@@ -25,7 +25,7 @@ import {
     updateAlarmRule,
 } from '@/services/alarm-rule-service'
 import { getGeofences } from '@/services/geofence-service'
-import { useAuthStore } from '@/stores/auth-store'
+import { useSeesWholeTenant } from '@/hooks/use-access'
 import { RULE_TYPE_LABELS, type AlarmRule } from '@/types/alarm-rules'
 import {
     RuleCard,
@@ -43,7 +43,7 @@ type Dialog = { type: 'form'; rule?: AlarmRule } | { type: 'delete'; rule: Alarm
 
 export default function AlarmRulesPage() {
     const queryClient = useQueryClient()
-    const isAdmin = isAdminRole(useAuthStore((state) => state.user?.role))
+    const isAdmin = useSeesWholeTenant(P.alarms.rules)
     const [search, setSearch] = useState('')
     const [mode, setMode] = useViewMode('alarm-rules', 'tarjetas')
     const [dialog, setDialog] = useState<Dialog>(null)

@@ -1,6 +1,8 @@
 import { History, PackageX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { usePermission } from "@/hooks/use-access";
+import { P } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import type { DeviceInstallation } from "@/types/installations";
 import { isActive } from "./installation-cells";
@@ -17,23 +19,23 @@ interface RowActionsProps {
 }
 
 export function RowActions({ installation, actions, compact }: RowActionsProps) {
-    const buttonClass = cn(compact && "h-7 w-7");
+    const canUninstall = usePermission(P.installations.uninstall);
 
     return (
         <div className="flex items-center justify-end gap-0.5" onClick={(event) => event.stopPropagation()}>
-            <Button variant="ghost" size="icon" className={buttonClass} aria-label="Ver historial" title="Ver historial" onClick={() => actions.onHistory(installation)}>
-                <History className="h-4 w-4" />
-            </Button>
-            {isActive(installation) && (
+            {!compact && (
+                <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => actions.onHistory(installation)}>
+                    <History className="mr-1.5 h-4 w-4" /> Historial
+                </Button>
+            )}
+            {canUninstall && isActive(installation) && (
                 <Button
                     variant="ghost"
-                    size="icon"
-                    className={cn(buttonClass, "text-destructive hover:text-destructive")}
-                    aria-label="Desinstalar"
-                    title="Desinstalar"
+                    size="sm"
+                    className={cn("h-8 px-2 text-destructive hover:text-destructive", compact && "h-7")}
                     onClick={() => actions.onUninstall(installation)}
                 >
-                    <PackageX className="h-4 w-4" />
+                    <PackageX className="mr-1.5 h-4 w-4" /> Desinstalar
                 </Button>
             )}
         </div>

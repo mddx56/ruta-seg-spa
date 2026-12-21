@@ -10,6 +10,7 @@ import {
     WS_CLOSE_TENANT_NOT_RESOLVED,
     nextReconnectDelay,
     refreshAuthTokenShared,
+    SessionExpiredError,
 } from '@/lib/realtime-ws'
 
 /**
@@ -42,8 +43,12 @@ export function useMicroAdminAlerts() {
                 retryCountRef.current = 0
                 if (mounted) connect()
             } catch (err) {
-                console.error('[WS Micros] Error al refrescar token, cerrando sesión:', err)
-                logout()
+                if (err instanceof SessionExpiredError) {
+                    logout()
+                } else {
+                    console.warn('[WS Micros] No se pudo refrescar el token, se reintenta:', err)
+                    scheduleReconnect()
+                }
             }
         }
 
