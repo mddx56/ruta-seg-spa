@@ -9,7 +9,7 @@ export const PENDING_ALERTS_KEY = ['alarm-events', 'pending'] as const
 const PENDING_FETCH_SIZE = 100
 
 /** El contador de no leídas ya se renueva con el WebSocket: al cambiar, se vuelven a pedir los pendientes. */
-export function usePendingAlerts() {
+export function usePendingAlerts(enabled = true) {
     const { data: unread } = useUnreadCount()
 
     return useQuery({
@@ -18,5 +18,6 @@ export function usePendingAlerts() {
         select: (response): AlarmEvent[] =>
             [...(response.data?.items ?? [])].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
         placeholderData: (previous) => previous,
+        enabled,
     })
 }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, Loader2 } from 'lucide-react';
 
@@ -11,14 +11,17 @@ import { tabIncludes } from '@/lib/device-category';
 import { useDeviceStore } from '@/stores/device-store';
 import { useFleetFilterStore } from '@/stores/fleet-filter-store';
 import { useRealtimeStore } from '@/stores/realtime-store';
-import { cn } from '@/lib/utils';
+import { useGeofenceView } from '@/stores/geofence-view-store';
 import { DeviceMarker } from './components/device-marker';
+import { usePendingAlerts } from '@/hooks/use-pending-alerts';
+import { alertedImeis } from '@/lib/alert-filters';
 import { EndUserOverlay } from './components/end-user-overlay';
 import { FleetLayers } from './components/fleet-layers';
 import { FleetPanel } from './components/fleet-panel';
 import { GeofenceToggle } from './components/geofence-toggle';
 import { LiveBadge } from './components/live-badge';
 import { useEndUserView } from './lib/use-end-user-view';
+import { useFleetVehicleTypes } from './lib/use-fleet-vehicle-types';
 
 export default function MapsPage() {
     const { selectedDevice } = useDeviceStore();
@@ -36,10 +39,24 @@ export default function MapsPage() {
     }, [selectedImei, all]);
 
     const activeTab = useFleetFilterStore((state) => state.tab);
-    const visibleDevices = useMemo(
-        () => all.filter((device) => tabIncludes(activeTab, device.category)),
-        [all, activeTab],
-    );
+    const vehicleTypes = useFleetVehicleTypes(endUser);
+    const matchesType = vehicleTypes.matches;
+    const alertedOnly = useFleetFilterStore((state) => state.alertedOnly);
+    const { data: pending } = usePendingAlerts(endUser);
+    const visibleDevices = useMemo(() => {
+        const alerted = alertedOnly ? alertedImeis(pending ?? []) : null;
+        return all.filter(
+            (device) =>
+                tabIncludes(activeTab, device.category) &&
+                (!endUser || (matchesType(device) && (!alerted || alerted.has(device.imei)))),
+        );
+    }, [all, activeTab, endUser, matchesType, alertedOnly, pending]);
+
+    const requestGeofenceFocus = useGeofenceView((state) => state.requestFocus);
+    const geofenceParam = searchParams.get('geocerca');
+    useEffect(() => {
+        if (endUser && geofenceParam) requestGeofenceFocus(geofenceParam);
+    }, [endUser, geofenceParam, requestGeofenceFocus]);
 
     const vehicleName = selectedDevice?.vehicle_model || 'Vehículo';
 
@@ -78,14 +95,10 @@ export default function MapsPage() {
                 <BaseMap center={[-63.18117, -17.78629]} zoom={13} pitch={45} className="h-full w-full">
                     <FleetLayers devices={visibleDevices} selectedImei={selectedImei} />
                     {selectedFullDevice && <DeviceMarker key={selectedFullDevice.imei} device={selectedFullDevice} />}
-                    <FleetPanel
-                        devices={all}
-                        visibleDevices={visibleDevices}
-                        selectedDevice={selectedFullDevice}
-                        showDetail={!endUser}
-                        className={cn(endUser && selectedFullDevice && 'top-28 h-[min(30rem,calc(100%-14rem))]')}
-                    />
-                    <GeofenceToggle focusId={endUser ? searchParams.get('geocerca') : null} />
+                    {!endUser && (
+                        <FleetPanel devices={all} visibleDevices={visibleDevices} selectedDevice={selectedFullDevice} />
+                    )}
+                    <GeofenceToggle showSelector={!endUser} />
                     {/* <LocationSearch /> */}
                     <MapControls />
                     {endUser && <EndUserOverlay devices={all} selectedDevice={selectedFullDevice} />}
