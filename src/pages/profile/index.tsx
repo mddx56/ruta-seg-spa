@@ -14,6 +14,8 @@ import { ChangePasswordModal, type ChangePasswordPayload } from "./components/ch
 import { ProfileSkeleton, ProfileSummaryCard } from "./components/profile-cards";
 import { ProfileDetailsCard, type UpdateMePayload } from "./components/profile-details-card";
 import { ProfileSecurityCard } from "./components/profile-security-card";
+import { ProfilePreferencesCard } from "./components/profile-preferences-card";
+import { ProfileSpeedLimitCard } from "./components/profile-speed-limit-card";
 import { ProfileVehiclesCard } from "./components/profile-vehicles-card";
 import { AppHeader } from "@/components/app-header";
 
@@ -75,6 +77,8 @@ export default function ProfilePage() {
                         <div className="space-y-6">
                             <ProfileDetailsCard user={user} onSave={(payload) => updateMe.mutateAsync(payload)} />
                             {user.role === "user" && <ProfileVehiclesCard />}
+                            {user.role === "user" && <ProfileSpeedLimitCard />}
+                            {user.role === "user" && <ProfilePreferencesCard />}
                             <ProfileSecurityCard isGoogleUser={!!user.is_google_user} onChangePassword={() => setPasswordOpen(true)} />
                         </div>
                     </motion.div>
