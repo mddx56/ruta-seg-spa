@@ -1,5 +1,6 @@
 import { DEFAULT_VEHICLE_TYPE_COLOR, resolveVehicleTypeIcon } from '@/lib/vehicle-type-icons'
 import { cn } from '@/lib/utils'
+import type { TypeVehicle } from '@/types/schemas'
 
 interface VehicleTypeIconProps {
     /** Nombre del icono guardado en el tipo (`icon_web`). */
@@ -20,4 +21,9 @@ export function VehicleTypeIcon({ name, code, color, className }: VehicleTypeIco
             <Icon className="size-[60%]" />
         </span>
     )
+}
+
+/** Lo mismo que `VehicleTypeIcon`, partiendo del tipo completo del catálogo. */
+export function VehicleTypeBadge({ type, className }: { type: TypeVehicle; className?: string }) {
+    return <VehicleTypeIcon name={type.icon_web} code={type.code} color={type.color} className={className} />
 }

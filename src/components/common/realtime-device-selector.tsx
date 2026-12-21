@@ -3,9 +3,12 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeviceRow, DeviceStatusBadge } from "@/components/common/device-row";
+import { VehicleTypeBadge } from "@/components/common/vehicle-type-icon";
 import { toDeviceTab } from "@/lib/device-category";
 import { cn } from "@/lib/utils";
 import { toDeviceDto } from "@/lib/device-selection";
+import { useEndUserView } from "@/pages/maps/lib/use-end-user-view";
+import { useFleetVehicleTypes } from "@/pages/maps/lib/use-fleet-vehicle-types";
 import { useDeviceStore } from "@/stores/device-store";
 import { useFleetFilterStore } from "@/stores/fleet-filter-store";
 import { useRealtimeStore } from "@/stores/realtime-store";
@@ -21,6 +24,8 @@ interface RealtimeDeviceSelectorProps {
 export function RealtimeDeviceSelector({
   className,
 }: RealtimeDeviceSelectorProps) {
+  const endUser = useEndUserView();
+  const { typeOf } = useFleetVehicleTypes(endUser);
   const { all } = useRealtimeStore(
     useShallow((state) => ({ all: state.all })),
   );
@@ -181,13 +186,17 @@ export function RealtimeDeviceSelector({
                   No se encontraron vehículos.
                 </div>
               ) : (
-                displayList.map((device) => (
-                  <DeviceRow
-                    key={device.imei}
-                    device={device}
-                    onSelect={handleSelectDevice}
-                  />
-                ))
+                displayList.map((device) => {
+                  const type = endUser ? typeOf(device) : undefined;
+                  return (
+                    <DeviceRow
+                      key={device.imei}
+                      device={device}
+                      typeIcon={type && <VehicleTypeBadge type={type} className="size-7" />}
+                      onSelect={handleSelectDevice}
+                    />
+                  );
+                })
               )}
             </div>
           </ScrollArea>

@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 import { Gauge, Power, Radio, WifiOff } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -37,10 +37,12 @@ export function DeviceStatusBadge({ category }: { category: DeviceCategory }) {
 interface DeviceRowProps {
     device: CategorizedDevice
     selected?: boolean
+    /** Icono del tipo de vehículo; reemplaza al icono de estado al inicio de la fila. */
+    typeIcon?: ReactNode
     onSelect: (device: CategorizedDevice) => void
 }
 
-export const DeviceRow = memo(function DeviceRow({ device, selected = false, onSelect }: DeviceRowProps) {
+export const DeviceRow = memo(function DeviceRow({ device, selected = false, typeIcon, onSelect }: DeviceRowProps) {
     const details = [device.make, device.model, device.color].filter(Boolean).join(' ')
 
     return (
@@ -50,7 +52,7 @@ export const DeviceRow = memo(function DeviceRow({ device, selected = false, onS
             onClick={() => onSelect(device)}
             className={cn('h-auto w-full justify-start gap-3 whitespace-normal px-2 py-2 text-left font-normal', selected && 'border-primary bg-primary/5')}
         >
-            <DeviceStatusIcon category={device.category} />
+            {typeIcon ?? <DeviceStatusIcon category={device.category} />}
             <span className='flex min-w-0 flex-col gap-0.5'>
                 <span className='truncate text-sm font-medium'>{device.placa || device.imei}</span>
                 {details && <span className='truncate text-xs text-muted-foreground'>{details}</span>}

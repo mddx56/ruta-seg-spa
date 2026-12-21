@@ -2,9 +2,12 @@ import { subDays } from "date-fns";
 import { Map as MapIcon } from "lucide-react";
 import { useMemo } from "react";
 
+import { VehicleTypeBadge } from "@/components/common/vehicle-type-icon";
 import { SearchableSelect } from "@/components/common/searchable-select";
 import { DatePicker } from "@/components/custom/date-picker";
 import { DataToolbar, ToolbarButton, ToolbarSection } from "@/components/data-view/data-toolbar";
+import { useEndUserView } from "@/pages/maps/lib/use-end-user-view";
+import { useFleetVehicleTypes } from "@/pages/maps/lib/use-fleet-vehicle-types";
 import type { PositionDevice } from "@/services/position-service";
 
 interface PositionsFiltersProps {
@@ -34,14 +37,21 @@ export function PositionsFilters({
     onRefresh,
     isRefreshing,
 }: PositionsFiltersProps) {
+    const endUser = useEndUserView();
+    const { typeOf } = useFleetVehicleTypes(endUser);
+
     const options = useMemo(
         () =>
-            devices.map((device) => ({
-                value: device.imei,
-                label: deviceLabel(device),
-                description: [device.make, device.model, device.imei].filter(Boolean).join(" · "),
-            })),
-        [devices],
+            devices.map((device) => {
+                const type = endUser ? typeOf({ placa: device.plate }) : undefined;
+                return {
+                    value: device.imei,
+                    label: deviceLabel(device),
+                    description: [device.make, device.model, device.imei].filter(Boolean).join(" · "),
+                    icon: type && <VehicleTypeBadge type={type} className="size-6" />,
+                };
+            }),
+        [devices, endUser, typeOf],
     );
 
     return (

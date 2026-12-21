@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Fuse from "fuse.js";
 import { Check, ChevronsUpDown } from "lucide-react";
 
@@ -11,6 +11,7 @@ export interface SearchableOption {
     value: string;
     label: string;
     description?: string;
+    icon?: ReactNode;
 }
 
 interface SearchableSelectProps {
@@ -63,7 +64,10 @@ export function SearchableSelect({
                     disabled={disabled}
                     className={cn("h-10 w-full justify-between px-3 font-normal", !selected && "text-muted-foreground", className)}
                 >
-                    <span className="truncate">{selected?.label ?? placeholder}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                        {selected?.icon}
+                        <span className="truncate">{selected?.label ?? placeholder}</span>
+                    </span>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -83,6 +87,7 @@ export function SearchableSelect({
                                 }}
                             >
                                 <Check className={cn("mr-2 h-4 w-4", option.value === value ? "opacity-100" : "opacity-0")} />
+                                {option.icon && <span className="mr-2 flex shrink-0">{option.icon}</span>}
                                 <div className="flex min-w-0 flex-col">
                                     <span className="truncate">{option.label}</span>
                                     {option.description && (
