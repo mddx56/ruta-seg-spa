@@ -37,6 +37,7 @@ import {
 import { DatePicker } from "@/components/custom/date-picker";
 import { appVersionService } from "@/services/app-version-service";
 import { AppHeader } from "@/components/app-header";
+import { useTenantBrand } from "@/hooks/use-tenant-branding";
 
 const formSchema = z.object({
     version_name: z.string().min(1, "El nombre de la versión es requerido").max(50, "Máximo 50 caracteres"),
@@ -56,6 +57,7 @@ export default function AppVersionPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [existingId, setExistingId] = useState<number | null>(null);
+    const { appName } = useTenantBrand();
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema) as any,
@@ -162,7 +164,7 @@ export default function AppVersionPage() {
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Versión de la App</h1>
                         <p className="text-muted-foreground">
-                            Gestiona la última versión de la aplicación móvil
+                            Gestiona la última versión de la aplicación móvil de {appName}
                         </p>
                     </div>
                 </motion.div>
