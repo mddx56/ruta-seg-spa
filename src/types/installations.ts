@@ -25,6 +25,18 @@ export interface DeviceInstallation {
     vehicle_model?: string;
 }
 
+export interface InstallationReportRow {
+    make: string;
+    model: string;
+    year: number | null;
+    color: string | null;
+    placa: string;
+    chasis: string | null;
+    company: string;
+    installed_at: string;
+    note: string | null;
+}
+
 export interface InstallationPerson {
     id: string;
     name: string;

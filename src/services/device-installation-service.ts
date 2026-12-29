@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/api-client';
 import type { DeviceInstallationFormValues, DeviceUninstallFormValues } from '@/types/schemas';
-import type { DeviceInstallation, HistoryScope, InstallationHistoryItem, InstallationStatus } from '@/types/installations';
+import type { DeviceInstallation, HistoryScope, InstallationHistoryItem, InstallationReportRow, InstallationStatus } from '@/types/installations';
 
 export interface InstallationListParams {
     page?: number;
@@ -14,6 +14,8 @@ export const deviceInstallationService = {
         apiClient.paginated<DeviceInstallation>('/device-installations', {
             params: { page, per_page: perPage, search, status },
         }),
+
+    getActiveReport: () => apiClient.get<InstallationReportRow[]>('/device-installations/report'),
 
     getHistory: (scope: HistoryScope) =>
         apiClient.get<InstallationHistoryItem[]>('/device-installations/history', {

@@ -43,6 +43,7 @@
     "date-fns": "^4.1.0",
     "fuse.js": "^7.5.0",
     "jspdf": "^4.2.0",
+    "jspdf-autotable": "^5.0.9",
     "leaflet": "^1.9.4",
     "leaflet-draw": "^1.0.4",
     "lucide-react": "^0.554.0",

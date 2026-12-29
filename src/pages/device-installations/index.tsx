@@ -13,6 +13,7 @@ import { deviceInstallationService } from "@/services/device-installation-servic
 import type { DeviceInstallation } from "@/types/installations";
 import type { InstallationActions } from "./components/installation-actions";
 import { InstallationCollection } from "./components/installation-collection";
+import { InstallationExportMenu } from "./components/installation-export-menu";
 import { InstallationHistorySheet } from "./components/installation-history-sheet";
 import { InstallationToolbar } from "./components/installation-toolbar";
 import { InstallDialog } from "./components/install-dialog";
@@ -59,6 +60,7 @@ export default function DeviceInstallationsPage() {
             actions={
                 <div className="flex items-center gap-3">
                     <ViewToggle mode={mode} onChange={setMode} />
+                    <InstallationExportMenu />
                     <Can permission={P.installations.create}>
                         <Button onClick={() => setDialog({ type: "install" })}>
                             <Plus className="mr-2 h-4 w-4" /> Nueva instalación
