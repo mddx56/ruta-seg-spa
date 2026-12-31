@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it } from 'vitest'
 
 import type { TypeVehicle } from '@/types/schemas'
 import type { Vehicle } from '@/types/vehicles'

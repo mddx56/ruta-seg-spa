@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { typeVehicleSchema } from '@/types/schemas'
 import { resolveVehicleTypeIcon, VEHICLE_TYPE_ICONS } from './vehicle-type-icons'

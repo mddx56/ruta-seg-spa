@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { Access, PermissionScope } from '@/types/access'
 import { firstAllowedRoute, isRouteAllowed, visibleLinks } from './menu'

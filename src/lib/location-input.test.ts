@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { circlePolygon } from './geo-circle'
 import { isAddressQuery, LOCATION_MESSAGES, resolveLocationInput } from './location-input'

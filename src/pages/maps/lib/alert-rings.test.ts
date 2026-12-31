@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { AlarmEvent } from '@/types/alarm-events'
 import type { CategorizedDevice } from '@/types/categorized-device'

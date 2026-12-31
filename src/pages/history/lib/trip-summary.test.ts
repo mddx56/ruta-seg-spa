@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { TimelineEvent } from '@/types/route-history'
 import { formatMinutes, summarizeTrips } from './trip-summary'

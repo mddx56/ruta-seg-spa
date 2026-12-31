@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { parseZoneFile, simplifyRing } from './geofence-import'
 import { buildKml, kmlColor, parseKmlPolygons } from './kml'

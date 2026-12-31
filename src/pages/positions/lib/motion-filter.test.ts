@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { NumberedPosition } from '@/types/positions'
 import { filterByMotion } from './motion-filter'

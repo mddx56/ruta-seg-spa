@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { AlarmRule } from '@/types/alarm-rules'
 import { SPEED_RULE_NAME, findSpeedRule, parseSpeedLimit, speedRuleInput } from './speed-limit-rule'
