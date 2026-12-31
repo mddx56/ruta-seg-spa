@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { useVisibleLinks } from '@/hooks/use-access'
 import { usePendingAlerts } from '@/hooks/use-pending-alerts'
+import { useVisibleAlerts } from '@/hooks/use-visible-alerts'
 import { useTenantBrand } from '@/hooks/use-tenant-branding'
 import { cn } from '@/lib/utils'
 import { useEndUserView } from '@/pages/maps/lib/use-end-user-view'
@@ -48,7 +49,8 @@ function SidebarBody({ isCollapsed, closeNav, onToggleCollapse }: SidebarBodyPro
     const endUser = useEndUserView()
     const { data: pending } = usePendingAlerts(endUser)
     const visible = useVisibleLinks()
-    const links = endUser ? withPendingBadge(visible, pending?.length ?? 0) : visible
+    const alerts = useVisibleAlerts(pending)
+    const links = endUser ? withPendingBadge(visible, alerts.length) : visible
 
     return (
         <div className='flex h-full min-h-0 flex-col bg-background'>

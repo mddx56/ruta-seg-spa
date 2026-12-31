@@ -1,4 +1,5 @@
 import { usePendingAlerts } from '@/hooks/use-pending-alerts'
+import { useVisibleAlerts } from '@/hooks/use-visible-alerts'
 import { alertedImeis } from '@/lib/alert-filters'
 import { CATEGORY_COLORS, DEVICE_TAB_LABELS, type DeviceTab } from '@/lib/device-category'
 import { cn } from '@/lib/utils'
@@ -21,13 +22,14 @@ const STATS: { key: StatKey; label: string; color?: string }[] = [
 export function FleetStats() {
     const devices = useRealtimeStore((state) => state.all)
     const { data: pending } = usePendingAlerts()
+    const visible = useVisibleAlerts(pending)
     const tab = useFleetFilterStore((state) => state.tab)
     const alertedOnly = useFleetFilterStore((state) => state.alertedOnly)
     const setTab = useFleetFilterStore((state) => state.setTab)
     const setAlertedOnly = useFleetFilterStore((state) => state.setAlertedOnly)
 
     const counts = countByTab(devices)
-    const alerted = alertedImeis(pending ?? [])
+    const alerted = alertedImeis(visible)
     const values: Record<StatKey, number> = { ...counts, alert: devices.filter((device) => alerted.has(device.imei)).length }
     const isActive = (key: StatKey) => (key === 'alert' ? alertedOnly : !alertedOnly && tab === key)
 

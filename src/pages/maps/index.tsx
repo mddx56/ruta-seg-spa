@@ -13,6 +13,7 @@ import { useRealtimeStore } from '@/stores/realtime-store';
 import { useGeofenceView } from '@/stores/geofence-view-store';
 import { DeviceMarker } from './components/device-marker';
 import { usePendingAlerts } from '@/hooks/use-pending-alerts';
+import { useVisibleAlerts } from '@/hooks/use-visible-alerts';
 import { alertedImeis } from '@/lib/alert-filters';
 import { EndUserOverlay } from './components/end-user-overlay';
 import { FleetLayers } from './components/fleet-layers';
@@ -42,7 +43,9 @@ export default function MapsPage() {
     const vehicleTypes = useFleetVehicleTypes(endUser);
     const matchesType = vehicleTypes.matches;
     const { data: pending } = usePendingAlerts();
-    const alerted = useMemo(() => alertedImeis(pending ?? []), [pending]);
+    const visibleAlerts = useVisibleAlerts(pending);
+    // El administrador ve toda la flota: sus preferencias de aviso no le ocultan alertas.
+    const alerted = useMemo(() => alertedImeis(endUser ? visibleAlerts : (pending ?? [])), [endUser, visibleAlerts, pending]);
     const visibleDevices = useMemo(() => {
         const filtered = filterFleet(all, {
             tab,
