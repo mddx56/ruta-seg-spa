@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -8,7 +7,8 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { deviceLabel } from '@/lib/device-category'
 import { cn } from '@/lib/utils'
-import { realtimeService } from '@/services/realtime-service'
+import { useRealtimeDevices } from '@/hooks/use-realtime-devices'
+import { useRealtimeStore } from '@/stores/realtime-store'
 
 interface DeviceMultiSelectProps {
     value: string[]
@@ -18,16 +18,11 @@ interface DeviceMultiSelectProps {
     emptyLabel?: string
 }
 
-const DEVICES_STALE_MS = 60_000
-
 /** Elige vehículos por placa o IMEI; sin selección, la regla aplica a toda la flota. */
 export function DeviceMultiSelect({ value, onChange, disabled, emptyLabel = 'Todos los vehículos' }: DeviceMultiSelectProps) {
     const [open, setOpen] = useState(false)
-    const { data: devices = [] } = useQuery({
-        queryKey: ['categorized-devices'],
-        queryFn: () => realtimeService.getCategorizedDevices(),
-        staleTime: DEVICES_STALE_MS,
-    })
+    useRealtimeDevices()
+    const devices = useRealtimeStore((state) => state.all)
 
     const labels = useMemo(() => new Map(devices.map((device) => [device.imei, deviceLabel(device)])), [devices])
     const selected = useMemo(() => new Set(value), [value])

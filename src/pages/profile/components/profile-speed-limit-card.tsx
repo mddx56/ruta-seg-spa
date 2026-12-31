@@ -9,8 +9,9 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { getErrorMessage } from '@/lib/api-error'
 import { createAlarmRule, getAlarmRules, toggleAlarmRule, updateAlarmRule } from '@/services/alarm-rule-service'
-import { realtimeService } from '@/services/realtime-service'
 import { MAX_SPEED_KMH, findSpeedRule, parseSpeedLimit, speedRuleInput } from '../lib/speed-limit-rule'
+import { useRealtimeDevices } from '@/hooks/use-realtime-devices'
+import { useRealtimeStore } from '@/stores/realtime-store'
 
 const RULES_KEY = ['alarm-rules']
 
@@ -18,10 +19,8 @@ const RULES_KEY = ['alarm-rules']
 export function ProfileSpeedLimitCard() {
     const queryClient = useQueryClient()
     const { data: rules } = useQuery({ queryKey: RULES_KEY, queryFn: getAlarmRules })
-    const { data: devices = [] } = useQuery({
-        queryKey: ['categorized-devices'],
-        queryFn: () => realtimeService.getCategorizedDevices(),
-    })
+    useRealtimeDevices()
+    const devices = useRealtimeStore((state) => state.all)
 
     const rule = findSpeedRule(rules?.data ?? [])
     const [value, setValue] = useState('')

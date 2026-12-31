@@ -18,6 +18,7 @@ export interface CategorizedDevice {
   online?: boolean;
   movement?: string;
   gps?: 'fix' | 'no_fix' | 'clock_adjusted' | 'unknown';
+  computed_at?: string;
 }
 
 export type CategorizedDevicesResponse = CategorizedDevice[];
@@ -38,5 +39,9 @@ export interface DeviceSocketEvent {
     satellites?: number;
     category: 'live' | 'idling' | 'parked' | 'offline';
     online?: boolean;
+    last_seen?: string;
+    movement?: string;
+    gps?: CategorizedDevice['gps'];
+    computed_at?: string;
   };
 }

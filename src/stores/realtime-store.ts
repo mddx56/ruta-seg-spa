@@ -1,10 +1,7 @@
 import { create } from 'zustand';
-import type { CategorizedDevice } from '@/types/categorized-device';
-
-function parseTime(t?: string): number {
-  const ms = t ? Date.parse(t) : NaN;
-  return Number.isNaN(ms) ? 0 : ms;
-}
+import { mergeDevice } from '@/lib/device-merge';
+import { onSessionEnd } from '@/lib/on-session-end';
+import type { CategorizedDevice, DeviceSocketEvent } from '@/types/categorized-device';
 
 function rebuildCategories(map: Record<string, CategorizedDevice>) {
   const all = Object.values(map);
@@ -30,19 +27,7 @@ interface RealtimeState {
   error: string | null;
 
   setInitialDevices: (devices: CategorizedDevice[]) => void;
-  updateDeviceFromSocket: (update: {
-    imei: string;
-    latitude: number;
-    longitude: number;
-    speed: number;
-    course: number;
-    device_time: string;
-    battery?: number;
-    ignition?: boolean;
-    category: CategorizedDevice['category'];
-    server_time?: string;
-    online?: boolean;
-  }) => void;
+  applySocketUpdates: (updates: DeviceSocketEvent['data'][]) => void;
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
 }
@@ -61,37 +46,38 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     set((state) => {
       const map: Record<string, CategorizedDevice> = {};
       devices.forEach((d) => {
-        const live = state.devicesMap[d.imei];
-        map[d.imei] =
-          live && parseTime(live.server_time) > parseTime(d.server_time) ? live : d;
+        // Los datos del vehículo solo vienen en la consulta, aunque gane el evento en vivo.
+        const { placa, make, model, color } = d;
+        map[d.imei] = { ...mergeDevice(state.devicesMap[d.imei], d), placa, make, model, color };
       });
       return { devicesMap: map, ...rebuildCategories(map) };
     }),
 
-  updateDeviceFromSocket: (update) =>
+  applySocketUpdates: (updates) =>
     set((state) => {
-      const current = state.devicesMap[update.imei];
+      const map = { ...state.devicesMap };
+      let changed = false;
 
-      if (current && parseTime(update.server_time) < parseTime(current.server_time)) {
-        return state;
-      }
+      updates.forEach((update) => {
+        const current = map[update.imei];
+        // Una API sin last_seen solo permite usar la hora de la ubicación.
+        const incoming: CategorizedDevice = {
+          ...(current ?? { placa: '', make: '', model: '', color: '' }),
+          ...update,
+          computed_at: update.computed_at,
+          last_seen: update.last_seen ?? update.server_time ?? current?.last_seen,
+          battery: update.battery ?? current?.battery ?? 0,
+        };
+        const merged = mergeDevice(current, incoming);
+        changed ||= merged !== current;
+        map[update.imei] = merged;
+      });
 
-      const updated: CategorizedDevice = current
-        ? { ...current, ...update, last_seen: update.server_time ?? current.last_seen }
-        : {
-            placa: '',
-            make: '',
-            model: '',
-            color: '',
-            ...update,
-            last_seen: update.server_time,
-            battery: update.battery ?? 0,
-          };
-
-      const newMap = { ...state.devicesMap, [update.imei]: updated };
-      return { devicesMap: newMap, ...rebuildCategories(newMap) };
+      return changed ? { devicesMap: map, ...rebuildCategories(map) } : state;
     }),
 
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error }),
 }));
+
+onSessionEnd(() => useRealtimeStore.getState().setInitialDevices([]));
