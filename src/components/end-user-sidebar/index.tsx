@@ -2,13 +2,12 @@ import { BellRing, MapPinned } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useNotificationPreferences } from '@/hooks/use-notification-center'
 import { usePendingAlerts } from '@/hooks/use-pending-alerts'
 import { useActiveGeofences } from '@/pages/maps/lib/use-active-geofences'
 import { GeofenceList } from '@/pages/maps/components/geofence-list'
 import { useGeofenceView } from '@/stores/geofence-view-store'
 import { useRealtimeStore } from '@/stores/realtime-store'
-import { usePreferences } from '@/stores/preferences-store'
-import { RULE_TYPE_LABELS } from '@/types/alarm-rules'
 import { AlarmTypeFlyout } from './alarm-type-flyout'
 import { FleetStats } from './fleet-stats'
 import { FlyoutRow } from './flyout-row'
@@ -21,13 +20,12 @@ export function EndUserSidebar({ isCollapsed }: { isCollapsed: boolean }) {
     const onMap = useLocation().pathname.startsWith(MAP_ROUTE)
     const geofences = useActiveGeofences()
     const selected = useGeofenceView((state) => state.selected)
-    const hiddenTypes = usePreferences((state) => state.hiddenAlarmTypes)
+    const { data: preferences = [] } = useNotificationPreferences()
     const devices = useRealtimeStore((state) => state.all)
     const { data: pending = [] } = usePendingAlerts()
 
     const shownGeofences = geofences.filter((geofence) => selected.has(geofence.id)).length
-    const totalTypes = Object.keys(RULE_TYPE_LABELS).length
-    const shownTypes = totalTypes - hiddenTypes.length
+    const enabledTypes = preferences.filter((preference) => preference.enabled).length
 
     return (
         <TooltipProvider delayDuration={0}>
@@ -43,7 +41,7 @@ export function EndUserSidebar({ isCollapsed }: { isCollapsed: boolean }) {
                         <p className='px-2 pb-2 text-sm font-medium'>Geocercas</p>
                         <GeofenceList geofences={geofences} devices={onMap ? devices : undefined} />
                     </FlyoutRow>
-                    <FlyoutRow icon={BellRing} label='Tipos de alarma' summary={`${shownTypes}/${totalTypes}`} collapsed={isCollapsed}>
+                    <FlyoutRow icon={BellRing} label='Tipos de alarma' summary={`${enabledTypes}/${preferences.length}`} collapsed={isCollapsed}>
                         <AlarmTypeFlyout pending={pending} />
                     </FlyoutRow>
                 </div>

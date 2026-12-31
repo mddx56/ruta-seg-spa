@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import {
@@ -59,6 +60,12 @@ export function useMarkAllRead() {
 
 export function useNotificationPreferences() {
   return useQuery({ queryKey: PREFERENCES_KEY, queryFn: getNotificationPreferences });
+}
+
+/** Códigos que el usuario no recibe: la misma respuesta del servidor que filtra el push. */
+export function useDisabledTypeCodes(): string[] {
+  const { data } = useNotificationPreferences();
+  return useMemo(() => (data ?? []).filter((preference) => !preference.enabled).map((preference) => preference.code), [data]);
 }
 
 export function useUpdatePreference() {
