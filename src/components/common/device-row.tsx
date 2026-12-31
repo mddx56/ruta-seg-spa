@@ -1,29 +1,36 @@
 import { memo, type ReactNode } from 'react'
-import { Gauge, Power, Radio, WifiOff } from 'lucide-react'
+import { Check, Clock, Power, X } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CATEGORY_LABELS, type DeviceCategory } from '@/lib/device-category'
+import { currentSpeed, CATEGORY_COLORS, CATEGORY_LABELS, CATEGORY_TONE, type DeviceCategory } from '@/lib/device-category'
+import { useHasChanged } from '@/hooks/use-has-changed'
 import { cn } from '@/lib/utils'
 import type { CategorizedDevice } from '@/types/categorized-device'
 
 const CATEGORY_ICONS = {
-    live: Gauge,
-    idling: Radio,
+    live: Check,
+    idling: Clock,
     parked: Power,
-    offline: WifiOff,
-} as const satisfies Record<DeviceCategory, typeof Gauge>
-
-const CATEGORY_TONE: Record<DeviceCategory, string> = {
-    live: 'text-green-600 dark:text-green-400',
-    idling: 'text-blue-600 dark:text-blue-400',
-    parked: 'text-red-600 dark:text-red-400',
-    offline: 'text-muted-foreground',
-}
+    offline: X,
+} as const satisfies Record<DeviceCategory, typeof Check>
 
 export function DeviceStatusIcon({ category }: { category: DeviceCategory }) {
     const Icon = CATEGORY_ICONS[category]
-    return <Icon className={cn('size-4 shrink-0', CATEGORY_TONE[category])} aria-hidden />
+    const changed = useHasChanged(category)
+    return (
+        <span
+            key={category}
+            className={cn(
+                'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-white',
+                changed && 'animate-in fade-in zoom-in-50 duration-200 motion-reduce:animate-none',
+            )}
+            style={{ backgroundColor: CATEGORY_COLORS[category] }}
+            aria-hidden
+        >
+            <Icon className='size-2.5' strokeWidth={3.5} />
+        </span>
+    )
 }
 
 export function DeviceStatusBadge({ category }: { category: DeviceCategory }) {
@@ -58,7 +65,7 @@ export const DeviceRow = memo(function DeviceRow({ device, selected = false, typ
                 {details && <span className='truncate text-xs text-muted-foreground'>{details}</span>}
                 <span className='flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground'>
                     <DeviceStatusBadge category={device.category} />
-                    {device.category !== 'offline' && <span>{device.speed} km/h</span>}
+                    {device.category !== 'offline' && <span>{currentSpeed(device)} km/h</span>}
                     {device.battery > 0 && <span>{device.battery}%</span>}
                 </span>
             </span>

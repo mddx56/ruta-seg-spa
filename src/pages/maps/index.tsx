@@ -7,8 +7,7 @@ import { BaseMap, MapControls } from '@/components/map/base-map';
 // import { LocationSearch } from '@/components/map/location-search';
 import { Button } from '@/components/ui/button';
 import { useRealtimeDevices } from '@/hooks/use-realtime-devices';
-import { tabIncludes } from '@/lib/device-category';
-import { useDeviceStore } from '@/stores/device-store';
+import { restoredSelection, useDeviceStore } from '@/stores/device-store';
 import { useFleetFilterStore } from '@/stores/fleet-filter-store';
 import { useRealtimeStore } from '@/stores/realtime-store';
 import { useGeofenceView } from '@/stores/geofence-view-store';
@@ -22,6 +21,7 @@ import { GeofenceToggle } from './components/geofence-toggle';
 import { LiveBadge } from './components/live-badge';
 import { useEndUserView } from './lib/use-end-user-view';
 import { useFleetVehicleTypes } from './lib/use-fleet-vehicle-types';
+import { filterFleet } from './lib/fleet-list';
 
 export default function MapsPage() {
     const { selectedDevice } = useDeviceStore();
@@ -38,19 +38,26 @@ export default function MapsPage() {
         return all.find((device) => device.imei === selectedImei) || null;
     }, [selectedImei, all]);
 
-    const activeTab = useFleetFilterStore((state) => state.tab);
+    const { tab, query, alertedOnly, checked, onlyChecked } = useFleetFilterStore();
     const vehicleTypes = useFleetVehicleTypes(endUser);
     const matchesType = vehicleTypes.matches;
-    const alertedOnly = useFleetFilterStore((state) => state.alertedOnly);
-    const { data: pending } = usePendingAlerts(endUser);
+    const { data: pending } = usePendingAlerts();
+    const alerted = useMemo(() => alertedImeis(pending ?? []), [pending]);
     const visibleDevices = useMemo(() => {
-        const alerted = alertedOnly ? alertedImeis(pending ?? []) : null;
-        return all.filter(
-            (device) =>
-                tabIncludes(activeTab, device.category) &&
-                (!endUser || (matchesType(device) && (!alerted || alerted.has(device.imei)))),
-        );
-    }, [all, activeTab, endUser, matchesType, alertedOnly, pending]);
+        const filtered = filterFleet(all, {
+            tab,
+            query: endUser ? '' : query,
+            alerted: alertedOnly ? alerted : null,
+            only: !endUser && onlyChecked ? checked : null,
+        });
+        return endUser ? filtered.filter(matchesType) : filtered;
+    }, [all, tab, query, alertedOnly, alerted, onlyChecked, checked, endUser, matchesType]);
+
+    // Una selección guardada de otra visita no debe tapar la flota al entrar.
+    useEffect(() => {
+        const { selectedDevice: current, setSelectedDevice } = useDeviceStore.getState();
+        if (!endUser && current && current === restoredSelection) setSelectedDevice(null);
+    }, [endUser]);
 
     const requestGeofenceFocus = useGeofenceView((state) => state.requestFocus);
     const geofenceParam = searchParams.get('geocerca');
@@ -96,7 +103,7 @@ export default function MapsPage() {
                     <FleetLayers devices={visibleDevices} selectedImei={selectedImei} />
                     {selectedFullDevice && <DeviceMarker key={selectedFullDevice.imei} device={selectedFullDevice} />}
                     {!endUser && (
-                        <FleetPanel devices={all} visibleDevices={visibleDevices} selectedDevice={selectedFullDevice} />
+                        <FleetPanel devices={all} visibleDevices={visibleDevices} selectedDevice={selectedFullDevice} alerted={alerted} />
                     )}
                     <GeofenceToggle showSelector={!endUser} />
                     {/* <LocationSearch /> */}

@@ -2,11 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeviceRow, DeviceStatusBadge } from "@/components/common/device-row";
+import { DeviceRow, DeviceStatusBadge, DeviceStatusIcon } from "@/components/common/device-row";
 import { VehicleTypeBadge } from "@/components/common/vehicle-type-icon";
-import { toDeviceTab } from "@/lib/device-category";
+import { DEVICE_TAB_LABELS, DEVICE_TAB_VALUES, tabIncludes, toDeviceTab } from "@/lib/device-category";
 import { cn } from "@/lib/utils";
 import { toDeviceDto } from "@/lib/device-selection";
+import { countByTab } from "@/pages/maps/lib/fleet-counts";
 import { useEndUserView } from "@/pages/maps/lib/use-end-user-view";
 import { useFleetVehicleTypes } from "@/pages/maps/lib/use-fleet-vehicle-types";
 import { useDeviceStore } from "@/stores/device-store";
@@ -30,15 +31,7 @@ export function RealtimeDeviceSelector({
     useShallow((state) => ({ all: state.all })),
   );
 
-  const { live, idling, parked, offline } = useMemo(
-    () => ({
-      live: all.filter((d) => d.category === "live"),
-      idling: all.filter((d) => d.category === "idling"),
-      parked: all.filter((d) => d.category === "parked"),
-      offline: all.filter((d) => d.category === "offline"),
-    }),
-    [all],
-  );
+  const counts = useMemo(() => countByTab(all), [all]);
 
   // Fuente única de verdad para el dispositivo seleccionado (persistida)
   const { selectedDevice, setSelectedDevice } = useDeviceStore();
@@ -70,14 +63,10 @@ export function RealtimeDeviceSelector({
   };
 
   const displayList = useMemo(() => {
-    let list: CategorizedDevice[] = [];
-    if (activeTab === "all") list = all;
-    if (activeTab === "live") list = live;
-    if (activeTab === "idling") list = idling;
-    if (activeTab === "parked") list = [...parked, ...offline];
-
-    return list.filter(filterFn);
-  }, [activeTab, all, live, idling, parked, offline, searchQuery]);
+    return all.filter(
+      (device) => tabIncludes(activeTab, device.category) && filterFn(device),
+    );
+  }, [activeTab, all, searchQuery]);
 
   const selectedFullDevice = useMemo(() => {
     if (!selectedImei) return null;
@@ -151,30 +140,18 @@ export function RealtimeDeviceSelector({
       >
         <div className="w-full overflow-x-auto scrollbar-hide px-2 pb-2">
           <TabsList className="flex h-9 w-full min-w-[280px] items-center justify-between rounded-lg bg-muted p-0.5 text-muted-foreground">
-            <TabsTrigger
-              value="all"
-              className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] sm:text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow"
-            >
-              Todos ({all.length})
-            </TabsTrigger>
-            <TabsTrigger
-              value="live"
-              className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] sm:text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-green-500/15 data-[state=active]:text-green-600 dark:data-[state=active]:text-green-400"
-            >
-              En Vivo ({live.length})
-            </TabsTrigger>
-            <TabsTrigger
-              value="idling"
-              className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] sm:text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-blue-500/15 data-[state=active]:text-blue-600 dark:data-[state=active]:text-blue-400"
-            >
-              Detenido ({idling.length})
-            </TabsTrigger>
-            <TabsTrigger
-              value="parked"
-              className="flex-1 whitespace-nowrap rounded-md px-2 py-1 text-[11px] sm:text-xs font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-red-500/15 data-[state=active]:text-red-600 dark:data-[state=active]:text-red-400"
-            >
-              Apagado ({parked.length + offline.length})
-            </TabsTrigger>
+            {DEVICE_TAB_VALUES.map((tab) => (
+              <TabsTrigger
+                key={tab}
+                value={tab}
+                title={DEVICE_TAB_LABELS[tab]}
+                aria-label={`${DEVICE_TAB_LABELS[tab]}: ${counts[tab]}`}
+                className="flex-1 gap-1.5 px-1 text-xs"
+              >
+                {tab === "all" ? DEVICE_TAB_LABELS.all : <DeviceStatusIcon category={tab} />}
+                {counts[tab]}
+              </TabsTrigger>
+            ))}
           </TabsList>
         </div>
 

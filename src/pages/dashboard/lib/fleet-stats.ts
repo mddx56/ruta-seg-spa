@@ -1,5 +1,6 @@
-import { CATEGORY_COLORS, CATEGORY_LABELS, type DeviceCategory } from '@/lib/device-category'
+import { currentSpeed, CATEGORY_COLORS, CATEGORY_LABELS, type DeviceCategory } from '@/lib/device-category'
 import type { CategorizedDevice } from '@/types/categorized-device'
+import { lastSeenDate } from '@/lib/last-seen'
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000
 const LOW_BATTERY_LEVEL = 20
@@ -36,10 +37,6 @@ export interface FleetStats {
     attention: AttentionItem[]
 }
 
-function lastSeenAt(device: CategorizedDevice): number {
-    return new Date(device.last_seen ?? device.server_time ?? device.device_time).getTime()
-}
-
 export function computeFleetStats(devices: CategorizedDevice[], now: number): FleetStats {
     const categoryCount: Record<DeviceCategory, number> = { live: 0, idling: 0, parked: 0, offline: 0 }
     const speedCount = SPEED_BUCKETS.map(() => 0)
@@ -52,12 +49,12 @@ export function computeFleetStats(devices: CategorizedDevice[], now: number): Fl
         categoryCount[device.category] += 1
 
         if (device.category !== 'offline') {
-            const bucket = SPEED_BUCKETS.findIndex((item) => device.speed >= item.min && device.speed <= item.max)
+            const bucket = SPEED_BUCKETS.findIndex((item) => currentSpeed(device) >= item.min && currentSpeed(device) <= item.max)
             if (bucket >= 0) speedCount[bucket] += 1
         }
 
         const reasons: AttentionReason[] = []
-        const seenAt = lastSeenAt(device)
+        const seenAt = lastSeenDate(device).getTime()
         if (Number.isFinite(seenAt) && now - seenAt > STALE_AFTER_MS) reasons.push('stale')
         if (device.battery > 0 && device.battery < LOW_BATTERY_LEVEL) reasons.push('lowBattery')
         if (device.gps === 'no_fix') reasons.push('noGps')

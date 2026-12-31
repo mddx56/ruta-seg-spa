@@ -6,10 +6,12 @@ import { Separator } from "@/components/ui/separator";
 import { useDraggableCard } from "@/hooks/use-draggable-card";
 import { useNow } from "@/hooks/use-now";
 import { compassPoint } from "@/lib/compass";
+import { currentSpeed, ignitionLabel } from "@/lib/device-category";
 import { formatAgo } from "@/lib/format-ago";
+import { lastSeenDate } from "@/lib/last-seen";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/stores/preferences-store";
-import { batteryTone, lastSeenDate } from "./device-detail";
+import { batteryTone } from "./device-detail";
 import {
   Stat,
   VehicleActions,
@@ -63,7 +65,7 @@ export function VehicleBarCompact(props: VehicleBarViewProps) {
 
       <dl className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Stat icon={<Gauge />} label="Velocidad">
-          {Math.round(device.speed)}{" "}
+          {Math.round(currentSpeed(device))}{" "}
           <span className="text-xs font-normal text-muted-foreground">
             km/h
           </span>
@@ -80,10 +82,10 @@ export function VehicleBarCompact(props: VehicleBarViewProps) {
         </Stat>
         <Stat
           icon={device.ignition ? <Zap /> : <ZapOff />}
-          label={device.ignition ? "Encendido" : "Apagado"}
+          label="Motor"
           className={cn(!device.ignition && "text-muted-foreground")}
         >
-          {device.ignition ? "ON" : "OFF"}
+          {ignitionLabel(device.ignition)}
         </Stat>
         <Stat icon={<Clock />} label="Último envío">
           {formatAgo(lastSeenDate(device), now)}

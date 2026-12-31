@@ -145,7 +145,22 @@
   }
 }
 
+.status-flash {
+  opacity: 0;
+  animation: status-flash 600ms ease-out;
+}
+
+@keyframes status-flash {
+  from {
+    opacity: 0.3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .status-flash {
+    animation: none;
+  }
+
   .device-marker__pulse {
     animation: none;
   }

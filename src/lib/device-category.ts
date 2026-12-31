@@ -4,16 +4,28 @@ export type DeviceCategory = CategorizedDevice['category'];
 
 export const CATEGORY_COLORS: Record<DeviceCategory, string> = {
   live: '#22c55e',
-  idling: '#3b82f6',
+  idling: '#f97316',
   parked: '#ef4444',
   offline: '#9ca3af',
 };
+
+/** La velocidad guardada solo vale mientras el equipo está en movimiento. */
+export function currentSpeed(device: { category: string; speed?: number }): number {
+  return device.category === 'live' ? (device.speed ?? 0) : 0;
+}
 
 export const CATEGORY_LABELS: Record<DeviceCategory, string> = {
   live: 'En movimiento',
   idling: 'Detenido',
   parked: 'Estacionado',
   offline: 'Sin conexión',
+};
+
+export const CATEGORY_TONE: Record<DeviceCategory, string> = {
+  live: 'text-green-600 dark:text-green-400',
+  idling: 'text-orange-600 dark:text-orange-400',
+  parked: 'text-red-600 dark:text-red-400',
+  offline: 'text-muted-foreground',
 };
 
 export const DEVICE_CATEGORIES = Object.keys(CATEGORY_COLORS) as DeviceCategory[];
@@ -32,31 +44,19 @@ export function deviceLabel(device: Pick<CategorizedDevice, 'placa' | 'imei'>): 
 
 export type DeviceTab = 'all' | DeviceCategory;
 
-/** Pestañas que se muestran: los sin conexión van dentro de "parked". */
-export type DeviceTabValue = Exclude<DeviceTab, 'offline'>;
+export const DEVICE_TAB_LABELS: Record<DeviceTab, string> = { all: 'Todos', ...CATEGORY_LABELS };
 
-export const DEVICE_TAB_VALUES: readonly DeviceTabValue[] = ['all', 'live', 'idling', 'parked'];
+export const DEVICE_TAB_VALUES: readonly DeviceTab[] = ['all', ...DEVICE_CATEGORIES];
 
-export const DEVICE_TAB_LABELS: Record<DeviceTabValue, string> = {
-  all: 'Todos',
-  live: 'En movimiento',
-  idling: 'Detenidos',
-  parked: 'Apagados y sin conexión',
-};
-
-export const DEVICE_TAB_SHORT_LABELS: Record<DeviceTabValue, string> = {
-  all: 'Todos',
-  live: 'En vivo',
-  idling: 'Detenidos',
-  parked: 'Apagados',
-};
-
-export function toDeviceTab(value: string): DeviceTabValue {
+export function toDeviceTab(value: string): DeviceTab {
   return DEVICE_TAB_VALUES.find((tab) => tab === value) ?? 'all';
 }
 
 export function tabIncludes(tab: DeviceTab, category: DeviceCategory): boolean {
-  if (tab === 'all') return true;
-  if (tab === 'parked') return category === 'parked' || category === 'offline';
-  return tab === category;
+  return tab === 'all' || tab === category;
+}
+
+export function ignitionLabel(ignition: boolean | null | undefined): string {
+  if (ignition == null) return 'Sin dato';
+  return ignition ? 'Encendido' : 'Apagado';
 }

@@ -1,6 +1,4 @@
-import { formatDistance } from 'date-fns'
-import { es } from 'date-fns/locale'
-import { Battery, Clock, Gauge, Navigation, X, Zap, ZapOff } from 'lucide-react'
+import { Battery, Clock, Gauge, LocateFixed, Navigation, X, Zap, ZapOff } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { CopyButton } from '@/components/common/copy-button'
@@ -9,8 +7,12 @@ import { LocationMenu } from '@/components/common/location-menu'
 import { DeviceStatusBadge } from '@/components/common/device-row'
 import { Button } from '@/components/ui/button'
 import { useNow } from '@/hooks/use-now'
+import { formatAgo, wasSeen } from '@/lib/format-ago'
+import { lastSeenDate } from '@/lib/last-seen'
 import { compassPoint } from '@/lib/compass'
+import { currentSpeed, ignitionLabel } from '@/lib/device-category'
 import { cn } from '@/lib/utils'
+import { useFollowDevice } from '../lib/use-follow-device'
 import type { CategorizedDevice } from '@/types/categorized-device'
 
 const BATTERY_OK = 50
@@ -34,10 +36,6 @@ export function Metric({ icon, label, children }: { icon: ReactNode; label: stri
     )
 }
 
-export function lastSeenDate(device: CategorizedDevice): Date {
-    return new Date(device.last_seen ?? device.server_time ?? device.device_time)
-}
-
 interface DeviceDetailProps {
     device: CategorizedDevice
     onClose: () => void
@@ -45,6 +43,7 @@ interface DeviceDetailProps {
 
 export function DeviceDetail({ device, onClose }: DeviceDetailProps) {
     const now = useNow()
+    const { following, toggle } = useFollowDevice(device)
     const lastUpdate = lastSeenDate(device)
     const details = [device.make, device.model, device.color].filter(Boolean).join(' ')
 
@@ -68,7 +67,7 @@ export function DeviceDetail({ device, onClose }: DeviceDetailProps) {
 
             <dl className='grid grid-cols-2 gap-x-4 gap-y-3'>
                 <Metric icon={<Gauge className='size-3.5' />} label='Velocidad'>
-                    {device.speed.toFixed(1)} <span className='text-xs font-normal text-muted-foreground'>km/h</span>
+                    {currentSpeed(device).toFixed(1)} <span className='text-xs font-normal text-muted-foreground'>km/h</span>
                 </Metric>
                 <Metric icon={<Battery className='size-3.5' />} label='Batería'>
                     <span className={batteryTone(device.battery)}>{device.battery}%</span>
@@ -78,15 +77,20 @@ export function DeviceDetail({ device, onClose }: DeviceDetailProps) {
                 </Metric>
                 <Metric icon={device.ignition ? <Zap className='size-3.5' /> : <ZapOff className='size-3.5' />} label='Encendido'>
                     <span className={cn(device.ignition ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground')}>
-                        {device.ignition ? 'Encendido' : 'Apagado'}
+                        {ignitionLabel(device.ignition)}
                     </span>
                 </Metric>
             </dl>
 
+            <Button variant={following ? 'secondary' : 'outline'} size='sm' aria-pressed={following} onClick={toggle}>
+                <LocateFixed />
+                {following ? 'Siguiendo' : 'Seguir'}
+            </Button>
+
             <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
                 <Clock className='size-3.5 shrink-0' aria-hidden />
                 <span className='truncate'>
-                    {lastUpdate.toLocaleString()} · {formatDistance(lastUpdate, now, { addSuffix: true, locale: es })}
+                    {wasSeen(lastUpdate) && `${lastUpdate.toLocaleString()} · `}{formatAgo(lastUpdate, now)}
                 </span>
             </p>
         </div>

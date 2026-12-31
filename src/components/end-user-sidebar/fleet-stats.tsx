@@ -1,6 +1,6 @@
 import { usePendingAlerts } from '@/hooks/use-pending-alerts'
 import { alertedImeis } from '@/lib/alert-filters'
-import { CATEGORY_COLORS, DEVICE_TAB_SHORT_LABELS, type DeviceTabValue } from '@/lib/device-category'
+import { CATEGORY_COLORS, DEVICE_TAB_LABELS, type DeviceTab } from '@/lib/device-category'
 import { cn } from '@/lib/utils'
 import { countByTab } from '@/pages/maps/lib/fleet-counts'
 import { useFleetFilterStore } from '@/stores/fleet-filter-store'
@@ -8,12 +8,12 @@ import { useRealtimeStore } from '@/stores/realtime-store'
 
 const ALERT_COLOR = '#f97316'
 
-type StatKey = DeviceTabValue | 'alert'
+type StatKey = DeviceTab | 'alert'
 
 const STATS: { key: StatKey; label: string; color?: string }[] = [
     { key: 'all', label: 'Total' },
-    { key: 'live', label: DEVICE_TAB_SHORT_LABELS.live, color: CATEGORY_COLORS.live },
-    { key: 'idling', label: DEVICE_TAB_SHORT_LABELS.idling, color: CATEGORY_COLORS.idling },
+    { key: 'live', label: DEVICE_TAB_LABELS.live, color: CATEGORY_COLORS.live },
+    { key: 'idling', label: DEVICE_TAB_LABELS.idling, color: CATEGORY_COLORS.idling },
     { key: 'alert', label: 'Alerta', color: ALERT_COLOR },
 ]
 

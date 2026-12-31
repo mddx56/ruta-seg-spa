@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CATEGORY_LABELS } from "@/lib/device-category";
+import { currentSpeed } from "@/lib/device-category";
 import { toDeviceDto } from "@/lib/device-selection";
 import { P } from "@/lib/permissions";
 import { useDeviceStore } from "@/stores/device-store";
@@ -19,6 +19,8 @@ import type { Vehicle } from "@/types/vehicles";
 import { ColorCell, GpsStatus, OwnerCell, vehicleTitle } from "./vehicle-cells";
 import { VehicleHistory } from "./vehicle-history";
 import type { VehicleActions } from "./vehicle-actions";
+import { wasSeen } from '@/lib/format-ago'
+import { lastSeenDate } from '@/lib/last-seen'
 
 interface VehicleDetailSheetProps extends Omit<VehicleActions, "onView"> {
     open: boolean;
@@ -114,10 +116,10 @@ export function VehicleDetailSheet({ open, vehicle, isLoading, live, hexByName, 
                                             <Field label="Estado"><GpsStatus vehicle={vehicle} live={live} /></Field>
                                             {live && (
                                                 <>
-                                                    <Field label="Velocidad">{live.speed} km/h</Field>
+                                                    <Field label="Velocidad">{currentSpeed(live)} km/h</Field>
                                                     {live.battery !== undefined && <Field label="Batería">{live.battery}%</Field>}
                                                     <Field label="Última señal">
-                                                        {live.server_time ? dateTime(live.server_time) : CATEGORY_LABELS[live.category]}
+                                                        {wasSeen(lastSeenDate(live)) ? dateTime(lastSeenDate(live).toISOString()) : 'sin datos'}
                                                     </Field>
                                                 </>
                                             )}

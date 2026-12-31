@@ -11,11 +11,13 @@ import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { useNow } from '@/hooks/use-now'
 import { compassPoint } from '@/lib/compass'
-import { formatAgo } from '@/lib/format-ago'
+import { formatAgo, wasSeen } from '@/lib/format-ago'
+import { lastSeenDate } from '@/lib/last-seen'
 import { cn } from '@/lib/utils'
 import { useFleetVehicleTypes } from '../lib/use-fleet-vehicle-types'
-import { batteryTone, lastSeenDate } from './device-detail'
+import { batteryTone } from './device-detail'
 import { VehicleActions, vehicleTitle, type VehicleBarViewProps } from './vehicle-bar-parts'
+import { currentSpeed } from '@/lib/device-category'
 
 interface CellProps {
     icon?: ReactNode
@@ -66,7 +68,7 @@ export function VehicleBarExpanded(props: VehicleBarViewProps) {
                 <DeviceStatusBadge category={device.category} />
             </Cell>
             <Cell icon={<Gauge />} label='Velocidad'>
-                {device.speed.toFixed(1)} km/h
+                {currentSpeed(device).toFixed(1)} km/h
             </Cell>
             <Cell icon={<Battery />} label='Batería' className={batteryTone(device.battery)}>
                 {device.battery}%
@@ -75,7 +77,7 @@ export function VehicleBarExpanded(props: VehicleBarViewProps) {
                 {device.course}° ({compassPoint(device.course)})
             </Cell>
             <Cell icon={<Clock />} label='Último envío'>
-                {format(seen, 'dd/MM/yyyy · HH:mm')}
+                {wasSeen(seen) ? format(seen, 'dd/MM/yyyy · HH:mm') : '—'}
                 <span className='block text-xs font-normal text-primary'>{formatAgo(seen, now)}</span>
             </Cell>
             <Cell icon={<MapPin />} label='Dirección' className='min-w-0 flex-1 shrink basis-40 items-start text-left'>
