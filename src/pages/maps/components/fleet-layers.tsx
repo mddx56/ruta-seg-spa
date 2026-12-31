@@ -11,6 +11,7 @@ import {
 import { toDeviceDto } from '@/lib/device-selection';
 import { useDeviceStore } from '@/stores/device-store';
 import type { CategorizedDevice } from '@/types/categorized-device';
+import { glideFrame, glidingMoves, type LngLat } from '../lib/glide';
 
 const SOURCE_ID = 'fleet-devices';
 const DOT_LAYER_ID = 'fleet-dots';
@@ -31,11 +32,14 @@ const LAYER_IDS = [
 const CLUSTER_RADIUS = 50;
 const CLUSTER_MAX_ZOOM = 16;
 const UNCLUSTERED: maplibregl.FilterSpecification = ['!', ['has', 'point_count']];
-const HALO_FILTER = ['all', UNCLUSTERED, ['!=', ['get', 'category'], 'offline']] as unknown as maplibregl.FilterSpecification;
 const ARROW_FILTER = ['all', UNCLUSTERED, ['==', ['get', 'moving'], true]] as unknown as maplibregl.FilterSpecification;
 const DOT_RADIUS = 7;
 
 const HALO_PERIOD_MS = 2000;
+const GLIDE_MS = 800;
+const GLIDE_FRAME_MS = 33;
+// Con más vehículos moviéndose a la vez, recalcular cada cuadro cuesta más de lo que aporta.
+const MAX_GLIDING = 150;
 const HALO_MIN_RADIUS = 10;
 const HALO_MAX_RADIUS = 30;
 const HALO_MAX_OPACITY = 0.55;
@@ -52,6 +56,8 @@ const COLOR_BY_CATEGORY: maplibregl.ExpressionSpecification = [
   ...Object.entries(CATEGORY_COLORS).flat(),
   CATEGORY_COLORS.offline,
 ] as unknown as maplibregl.ExpressionSpecification;
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function toFleetCollection(devices: CategorizedDevice[]): GeoJSON.FeatureCollection<GeoJSON.Point> {
   return {
@@ -140,7 +146,7 @@ function installLayers(map: maplibregl.Map, data: GeoJSON.FeatureCollection) {
     id: HALO_LAYER_ID,
     type: 'circle',
     source: SOURCE_ID,
-    filter: HALO_FILTER,
+    filter: ARROW_FILTER,
     paint: { 'circle-radius': HALO_MIN_RADIUS, 'circle-color': COLOR_BY_CATEGORY, 'circle-opacity': 0 },
   });
   map.addLayer({
@@ -216,7 +222,14 @@ export function FleetLayers({ devices, selectedImei }: FleetLayersProps) {
   useEffect(() => {
     if (!map) return;
 
-    const sync = () => installLayers(map, collectionRef.current);
+    // isStyleLoaded() sigue en false mientras bajan teselas: se intenta igual y styledata reintenta.
+    const sync = () => {
+      try {
+        installLayers(map, collectionRef.current);
+      } catch {
+        // El estilo aún no está listo.
+      }
+    };
     const onClick = (event: maplibregl.MapLayerMouseEvent) => {
       const imei = event.features?.[0]?.properties?.imei as string | undefined;
       const device = devicesRef.current.find((candidate) => candidate.imei === imei);
@@ -236,8 +249,8 @@ export function FleetLayers({ devices, selectedImei }: FleetLayersProps) {
       map.getCanvas().style.cursor = '';
     };
 
-    if (map.isStyleLoaded()) sync();
-    map.on('style.load', sync);
+    sync();
+    map.on('styledata', sync);
     map.on('click', DOT_LAYER_ID, onClick);
     map.on('click', CLUSTER_LAYER_ID, onClusterClick);
     [DOT_LAYER_ID, CLUSTER_LAYER_ID].forEach((layer) => {
@@ -246,7 +259,7 @@ export function FleetLayers({ devices, selectedImei }: FleetLayersProps) {
     });
 
     return () => {
-      map.off('style.load', sync);
+      map.off('styledata', sync);
       map.off('click', DOT_LAYER_ID, onClick);
       map.off('click', CLUSTER_LAYER_ID, onClusterClick);
       [DOT_LAYER_ID, CLUSTER_LAYER_ID].forEach((layer) => {
@@ -257,13 +270,40 @@ export function FleetLayers({ devices, selectedImei }: FleetLayersProps) {
     };
   }, [map, setSelectedDevice]);
 
-  useEffect(() => {
-    const source = map?.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-    source?.setData(collection);
-  }, [map, collection]);
+  const drawnRef = useRef(new Map<string, LngLat>());
 
   useEffect(() => {
-    if (!map || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const source = map?.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+    if (!source) return;
+
+    const draw = (data: GeoJSON.FeatureCollection<GeoJSON.Point>) => {
+      source.setData(data);
+      drawnRef.current = new Map(data.features.map((f) => [f.properties?.imei as string, f.geometry.coordinates as LngLat]));
+    };
+    const moves = glidingMoves(drawnRef.current, collection);
+    if (moves.size === 0 || moves.size > MAX_GLIDING || prefersReducedMotion() || document.hidden) {
+      draw(collection);
+      return;
+    }
+
+    const startedAt = performance.now();
+    let lastDraw = 0;
+    let frame = requestAnimationFrame(function step(now) {
+      const progress = Math.min(1, Math.max(0, (now - startedAt) / GLIDE_MS));
+      if (progress === 1 || now - lastDraw >= GLIDE_FRAME_MS) {
+        lastDraw = now;
+        draw(glideFrame(collection, moves, progress));
+      }
+      if (progress < 1) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [map, collection]);
+
+  // El halo solo anima mientras hay vehículos en movimiento; si no, el mapa queda en reposo.
+  const hasMoving = collection.features.some((feature) => feature.properties?.moving);
+
+  useEffect(() => {
+    if (!map || !hasMoving || prefersReducedMotion()) return;
 
     let frame = requestAnimationFrame(function pulse(now) {
       if (map.getLayer(HALO_LAYER_ID)) {
@@ -273,8 +313,11 @@ export function FleetLayers({ devices, selectedImei }: FleetLayersProps) {
       }
       frame = requestAnimationFrame(pulse);
     });
-    return () => cancelAnimationFrame(frame);
-  }, [map]);
+    return () => {
+      cancelAnimationFrame(frame);
+      if (map.getStyle() && map.getLayer(HALO_LAYER_ID)) map.setPaintProperty(HALO_LAYER_ID, 'circle-opacity', 0);
+    };
+  }, [map, hasMoving]);
 
   useEffect(() => {
     if (!map) return;

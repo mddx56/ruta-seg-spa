@@ -25,7 +25,7 @@ function paintMarker(element: HTMLDivElement, device: CategorizedDevice) {
   const arrow = element.querySelector<HTMLElement>('.device-marker__arrow');
   if (arrow) {
     arrow.style.transform = `rotate(${device.course}deg)`;
-    arrow.style.display = device.category === 'live' || device.speed > 5 ? 'block' : 'none';
+    arrow.style.display = device.category === 'live' ? 'block' : 'none';
   }
 }
 
@@ -65,7 +65,7 @@ export function DeviceMarker({ device }: DeviceMarkerProps) {
 
   useEffect(() => {
     if (elementRef.current) paintMarker(elementRef.current, device);
-  }, [device.category, device.course, device.speed]);
+  }, [device.category, device.course]);
 
   useEffect(() => {
     const marker = markerRef.current;
@@ -89,8 +89,6 @@ export function DeviceMarker({ device }: DeviceMarkerProps) {
       animationRef.current = progress < 1 ? requestAnimationFrame(step) : null;
     };
     animationRef.current = requestAnimationFrame(step);
-
-    map.easeTo({ center: to, duration: GLIDE_MS, easing: (t) => t });
   }, [map, device.latitude, device.longitude]);
 
   return null;
